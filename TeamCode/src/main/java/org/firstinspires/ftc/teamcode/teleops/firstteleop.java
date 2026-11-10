@@ -11,7 +11,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.subsystems.ServoSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 
 @TeleOp (name = "firstteleop", group = "TeleOp")
 public class firstteleop extends LinearOpMode {
@@ -21,9 +21,8 @@ public class firstteleop extends LinearOpMode {
     private DcMotor BleftMotor;
     private DcMotor BrightMotor;
     private DcMotor IntakeMotor1;
-    private ServoSubsystem servoSubsystem;
     private DcMotor IntakeMotor2;
-//    private DcMotor OuttakeMotor2;
+    private DcMotor OuttakeMotor1;
     private ElapsedTime runtime = new ElapsedTime();
 
 
@@ -57,21 +56,19 @@ public class firstteleop extends LinearOpMode {
             controlDrive();
             displayTelemetry();
             Intake();
-//            Outtake();
+            Outtake();
         }
     }
 
      private void initializeHardware() {
 //        servo = hardwareMap.get(CRServo.class, "servo");
-        servoSubsystem = new ServoSubsystem(hardwareMap);
-        servoSubsystem.setServoPosition(0);
         FleftMotor = hardwareMap.get(DcMotor.class, "FleftMotor");
         FrightMotor = hardwareMap.get(DcMotor.class, "FrightMotor");
         BleftMotor = hardwareMap.get(DcMotor.class, "BleftMotor");
         BrightMotor = hardwareMap.get(DcMotor.class, "BrightMotor");
         IntakeMotor1 = hardwareMap.get(DcMotor.class, "IntakeMotor");
         IntakeMotor2 = hardwareMap.get(DcMotor.class, "IntakeMotor2");
-//        OuttakeMotor1 = hardwareMap.get(DcMotor.class, "OuttakeMotor1");
+        OuttakeMotor1 = hardwareMap.get(DcMotor.class, "OuttakeMotor1");
 //        OuttakeMotor2 = hardwareMap.get(DcMotor.class, "OuttakeMotor2");
 
         FleftMotor.setDirection(DcMotor.Direction.REVERSE);
@@ -80,7 +77,7 @@ public class firstteleop extends LinearOpMode {
         BrightMotor.setDirection(DcMotor.Direction.FORWARD);
         IntakeMotor1.setDirection(DcMotor.Direction.FORWARD);
         IntakeMotor2.setDirection(DcMotor.Direction.REVERSE);
-//        OuttakeMotor1.setDirection(DcMotor.Direction.FORWARD);
+        OuttakeMotor1.setDirection(DcMotor.Direction.REVERSE);
 //        OuttakeMotor2.setDirection(DcMotor.Direction.REVERSE);
 
         FleftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -90,7 +87,7 @@ public class firstteleop extends LinearOpMode {
 //        IntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
          IntakeMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         IntakeMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-//        OuttakeMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        OuttakeMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 //        OuttakeMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         FleftMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -99,7 +96,7 @@ public class firstteleop extends LinearOpMode {
         BrightMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         IntakeMotor1.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         IntakeMotor2.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-//        OuttakeMotor1.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        OuttakeMotor1.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 //        OuttakeMotor2.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 
         FleftMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -108,7 +105,7 @@ public class firstteleop extends LinearOpMode {
         BrightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         IntakeMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         IntakeMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-//        OuttakeMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        OuttakeMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 //        OuttakeMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
 
@@ -150,17 +147,16 @@ public class firstteleop extends LinearOpMode {
         telemetry.update();
     }
 
-//    private void Outtake() {
-//        double outTakePower = 0;
-//        if (gamepad1.right_bumper) {
-//            outTakePower = 0.9;
-//        } else if (gamepad1.left_bumper) {
-//            outTakePower = 0.5;
-//        }
-//        OuttakeMotor1.setPower(outTakePower);
-//        OuttakeMotor2.setPower(outTakePower);
-//    }
-//
+    private void Outtake() {
+        double outTakePower = 0;
+        if (gamepad1.right_bumper) {
+            outTakePower = 0.9;
+        }
+
+
+        OuttakeMotor1.setPower(outTakePower);
+    }
+
     private void Intake() {
         double intakePower = 0;
         if (gamepad1.right_trigger > 0.1) {
