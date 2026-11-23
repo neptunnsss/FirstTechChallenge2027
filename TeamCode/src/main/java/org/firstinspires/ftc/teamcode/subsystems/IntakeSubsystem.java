@@ -17,7 +17,7 @@ public class IntakeSubsystem {
         
         intakeMotor1.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         intakeMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        intakeMotor2 = hardwareMap.get(DcMotor.class, "IntakeMotor");
+        intakeMotor2 = hardwareMap.get(DcMotor.class, "IntakeMotor2");
 
         intakeMotor2.setDirection(DcMotor.Direction.FORWARD);
         intakeMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);

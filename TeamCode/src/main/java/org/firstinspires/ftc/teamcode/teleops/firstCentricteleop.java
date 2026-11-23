@@ -61,7 +61,9 @@ public class firstCentricteleop extends LinearOpMode {
             if (gamepad1.options) {
                 imu.resetYaw();
             }
-
+            if (gamepad1.aWasPressed()){
+                isFieldCentric = !isFieldCentric;
+            }
 
 
             if (isFieldCentric) {
@@ -108,13 +110,13 @@ public class firstCentricteleop extends LinearOpMode {
         imu = hardwareMap.get(IMU.class, "imu");
         
         IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
-                RevHubOrientationOnRobot.UsbFacingDirection.UP));
+                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD));
         imu.initialize(parameters);
 
         FleftMotor.setDirection(DcMotor.Direction.REVERSE);
         FrightMotor.setDirection(DcMotor.Direction.FORWARD);
-        BleftMotor.setDirection(DcMotor.Direction.REVERSE);
+        BleftMotor.setDirection(DcMotor.Direction.FORWARD);
         BrightMotor.setDirection(DcMotor.Direction.FORWARD);
 
         FleftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -177,7 +179,7 @@ public class firstCentricteleop extends LinearOpMode {
             return;
         }
 
-        double speedMultiplier = gamepad1.left_stick_button ? 0.5 : 0.8;
+        double speedMultiplier = 0.8;
 
         double FleftPower = ((y + x + rx)) * speedMultiplier;
         double BleftPower = ((y - x + rx)) * speedMultiplier;
@@ -215,9 +217,9 @@ public class firstCentricteleop extends LinearOpMode {
         // TODO: Добавить логику для сервопривода-толкателя, если он появится в конструкции.
         double outTakePower = 0;
         if (gamepad1.right_bumper) {
-            outTakePower = 0.8;
+            outTakePower = 0.9;
         }
-        outtake.setPower(outTakePower);
+        outtake.setPower(-outTakePower);
     }
 
     private void Intake() {
@@ -229,7 +231,7 @@ public class firstCentricteleop extends LinearOpMode {
         } else if (gamepad1.left_trigger > 0.1) {
             intakePower = -gamepad1.left_trigger;
         }
-        intakePower = intakePower * 0.8;
+        intakePower = intakePower * 0.9;
         intake.setPower(intakePower);
     }
 //    private void turretNavingation(){
