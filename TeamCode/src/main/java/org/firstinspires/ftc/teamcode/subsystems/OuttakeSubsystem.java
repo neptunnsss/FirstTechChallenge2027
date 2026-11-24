@@ -7,15 +7,15 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 @SuppressWarnings("unused")
 public class OuttakeSubsystem {
     private final DcMotor outtakeMotor1;
-    private final DcMotor outtakeMotor2;
+  private final DcMotor outtakeMotor2;
 
     public OuttakeSubsystem(HardwareMap hardwareMap) {
         outtakeMotor1 = hardwareMap.get(DcMotor.class, "OuttakeMotor1");
         outtakeMotor2 = hardwareMap.get(DcMotor.class, "OuttakeMotor2");
 
         // TODO: Если моторы шутера смотрят друг на друга, один из них скорее всего должен быть REVERSE
-        outtakeMotor1.setDirection(DcMotor.Direction.FORWARD);
-        outtakeMotor2.setDirection(DcMotor.Direction.REVERSE);
+        outtakeMotor1.setDirection(DcMotor.Direction.REVERSE);
+        outtakeMotor2.setDirection(DcMotor.Direction.FORWARD);
 
         outtakeMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         outtakeMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
