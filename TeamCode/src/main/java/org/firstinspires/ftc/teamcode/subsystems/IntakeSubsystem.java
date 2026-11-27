@@ -12,7 +12,7 @@ public class IntakeSubsystem {
     public IntakeSubsystem(HardwareMap hardwareMap) {
         intakeMotor1 = hardwareMap.get(DcMotor.class, "IntakeMotor");
         
-        intakeMotor1.setDirection(DcMotor.Direction.FORWARD);
+        intakeMotor1.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         
         intakeMotor1.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
