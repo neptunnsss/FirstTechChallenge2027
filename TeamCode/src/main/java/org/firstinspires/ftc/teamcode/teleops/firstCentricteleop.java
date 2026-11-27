@@ -24,7 +24,8 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 // TODO: 3. Шутер: для стабильной стрельбы лучше использовать PID-контроллер (RUN_USING_ENCODER и setVelocity) вместо обычной мощности (setPower).//
 @TeleOp(name = "firstCentricteleop", group = "TeleOp")
 public class firstCentricteleop extends LinearOpMode {
-    private static final double STOPPER_CLOSED = 0.35 ;
+   // Need 2 correct angle
+    private static final double STOPPER_CLOSED = 0.25 ;
     private static final double STOPPER_OPEN = 0.60;
 
     private Servo stopper;
@@ -159,7 +160,7 @@ public class firstCentricteleop extends LinearOpMode {
             return;
         }
 
-        double speedMultiplier = 0.85;
+        double speedMultiplier = 0.8;
 
         double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
 
@@ -190,7 +191,7 @@ public class firstCentricteleop extends LinearOpMode {
             return;
         }
 
-        double speedMultiplier = 0.85;
+        double speedMultiplier = 0.8;
 
         double FleftPower = ((y + x + rx)) * speedMultiplier;
         double BleftPower = ((y - x + rx)) * speedMultiplier;
