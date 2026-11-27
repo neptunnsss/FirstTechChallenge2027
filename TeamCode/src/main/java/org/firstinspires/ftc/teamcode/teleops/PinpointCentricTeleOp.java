@@ -63,7 +63,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
             double heading = pinpoint.getHeading(AngleUnit.RADIANS);
             boolean headingReady = pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY
                     && Double.isFinite(heading);
-            boolean resetFieldHeading = gamepad1.optionsWasPressed();
+            boolean resetFieldHeading = gamepad1.xWasPressed();
             if (headingReady && (!fieldHeadingInitialized || resetFieldHeading)) {
                 fieldHeadingOffset = heading;
                 fieldHeadingInitialized = true;
