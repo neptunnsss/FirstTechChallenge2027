@@ -1,122 +1,228 @@
+
 package org.firstinspires.ftc.teamcode.pedro.autonomous;
 
-import com.pedropathing.follower.Follower;
-import com.pedropathing.math.Pose;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
-import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
-
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
-import org.firstinspires.ftc.teamcode.TurretNav;
+import com.pedropathing.paths.interpolator.Interpolator;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
 
-// TODO: добавь самонаведение из TurretNav
 @Autonomous(name = "firstauto", group = "Auto")
 public class firstauto extends LinearOpMode {
-    private final PoseFactory poseFactory = PoseFactory.degrees();
-    //TODO: добавь позиции
-    private final Pose start = poseFactory.of(56, 8, 90);
-    private final Pose end = poseFactory.of(56, 8, 90);
 
-    private DriveSubsystem drive;
-//    private IntakeSubsystem intake;
-//    private OuttakeSubsystem outtake;
     private Follower follower;
+    private DriveSubsystem drive;
 
-    public enum pathState {
-        //TODO: Добавить состояния
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    // Positions
+
+
+
+
+
+        private final Pose start = poseFactory.of(55.4449, 8.2888, 90);
+        private final Pose path1 = poseFactory.of(16.149, 46.3959, 178.4668);
+        private final Pose path1Control1 = poseFactory.of(55.5082, 45.5296, 0);
+        private final Pose point2 = poseFactory.of(60.4704, 122.4133, 270);
+        private final Pose point2Control1 = poseFactory.of(14.9091, 93.398, 0);
+        private final Pose point2Segment1Start = poseFactory.of(60.4704, 122.4133, 180);
+        private final Pose point2Segment1End = poseFactory.of(60.4704, 122.4133, 270);
+        private final Pose point3 = poseFactory.of(46.2673, 117.7173, 90);
+        private final Pose point4 = poseFactory.of(46.2673, 127.2316, 90);
+        private final Pose point5 = poseFactory.of(60.6622, 121.9847, 270);
+        private final Pose point6 = poseFactory.of(8.9878, 9.5286, -97.4874);
+        private final Pose point6Control1 = poseFactory.of(19.9449, 94.3153, 0);
+        private final Pose point7Start = poseFactory.of(8.9878, 9.5286, 270);
+        private final Pose point7 = poseFactory.of(55.6194, 8.8163, 90);
+        private final Pose point7Control1 = poseFactory.of(30.6422, 12.3372, 0);
+        private final Pose point8 = poseFactory.of(11.8194, 95.6689, 116.7619);
+
+
+
+
+    // Path states
+    public enum PathState {
         STATE_1,
         STATE_2,
         STATE_3,
+        FINISHED
     }
-    public pathState StatePath = pathState.STATE_1;
 
+    private PathState statePath = PathState.STATE_1;
 
-
-
+    private boolean pathStarted = false;
 
     @Override
     public void runOpMode() {
-        telemetry.addData("Статус", "Инициализация...");
+
+        telemetry.addData("Status", "Initializing...");
         telemetry.update();
 
         initializeHardware();
 
+        telemetry.addData("Status", "Ready");
+        telemetry.update();
+
         waitForStart();
 
+        if (isStopRequested()) {
+            return;
+        }
+
         while (opModeIsActive()) {
+
+            // Update Pedro Pathing
+            follower.update();
+
+            // Update autonomous state machine
             StatePathUpdate();
+
             displayTelemetry();
         }
+
+        drive.stop();
     }
 
     private void initializeHardware() {
-        // Инициализация сабсистем
+
+        // Initialize drive subsystem
         drive = new DriveSubsystem(hardwareMap);
-        // TODO: Инициализировать follower после настройки PedroPathing Constants
-        // follower = Constants.createFollower(hardwareMap);
+
+        // Initialize Pedro Pathing
+        follower = Constants.create(hardwareMap);
+
+        // Set starting position
+        follower.setPose(start);
+        follower.update();
+    }
+
+    private void StatePathUpdate() {
+
+        switch (statePath) {
+
+            case STATE_1:
+
+                if (!pathStarted) {
+                    follow(follower,path1());
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.STATE_2;
+                    pathStarted = false;
+                }
+
+                break;
+
+            case STATE_2:
+
+                if (!pathStarted) {
+                    follow(follower,path2());
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.STATE_3;
+                    pathStarted = false;
+                }
+
+                break;
+
+            case STATE_3:
+
+                if (!pathStarted) {
+                    follow(follower,path2());
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.FINISHED;
+                    pathStarted = false;
+                }
+
+                break;
+
+            case FINISHED:
+
+                drive.stop();
+
+                break;
+        }
+    }
+
+    // First autonomous path
+    public Path path1() {
+        return Paths.curve(start, path1Control1, path1).tangent();
+    }
+
+    public Path path2() {
+        return Paths.curve(path1, point2Control1, point2).heading(Interpolator.piecewise().until(1, Interpolator.linear(point2Segment1Start, point2Segment1End)));
+    }
+
+    public Path path3() {
+        return Paths.line(point2, point3).linear(point2, point3);
+    }
+
+    public Path path4() {
+        return Paths.line(point3, point4).tangent();
+    }
+
+    public Path path5() {
+        return Paths.line(point4, point5).linear(point4, point5);
+    }
+
+    public Path path6() {
+        return Paths.curve(point5, point6Control1, point6).tangent();
+    }
+
+    public Path path7() {
+        return Paths.curve(point7Start, point7Control1, point7).linear(point7Start, point7);
+    }
+
+    public Path path8() {
+        return Paths.line(point7, point8).tangent();
     }
 
     private void displayTelemetry() {
-        telemetry.addData("Статус", "Робот активен");
-        telemetry.addData("Текущее состояние пути", StatePath);
-        telemetry.addData("", "");
+
+        telemetry.addData("Status", "Running");
+        telemetry.addData("Path State", statePath);
+
+        telemetry.addData("X", follower.pose().x());
+        telemetry.addData("Y", follower.pose().y());
+        telemetry.addData("Heading", follower.pose().heading());
+
+        telemetry.addData("Follower Busy", follower.isBusy());
+
+        if (follower.currentPath() != null) {
+            telemetry.addData(
+                    "Distance Remaining",
+                    follower.distanceToEndpoint()
+            );
+
+            telemetry.addData(
+                    "Path Index",
+                    follower.pathIndex()
+            );
+        }
 
         if (drive != null) {
-            telemetry.addData("FL мощность", "%.2f", drive.fLeftMotor.getPower());
-            telemetry.addData("FR мощность", "%.2f", drive.fRightMotor.getPower());
-            telemetry.addData("BL мощность", "%.2f", drive.bLeftMotor.getPower());
-            telemetry.addData("BR мощность", "%.2f", drive.bRightMotor.getPower());
+            telemetry.addData("FL Power", drive.fLeftMotor.getPower());
+            telemetry.addData("FR Power", drive.fRightMotor.getPower());
+            telemetry.addData("BL Power", drive.bLeftMotor.getPower());
+            telemetry.addData("BR Power", drive.bRightMotor.getPower());
         }
 
         telemetry.update();
-    }
-
-//    private void Outtake(boolean State) {
-//        // TODO: Добавить логику для сервопривода-толкателя, если он появится в конструкции.
-//        double outTakePower = 0;
-//        if (State) {
-//            outTakePower = 0.8;
-//        }
-//        outtake.setPower(outTakePower);
-//    }
-//
-//    private void Intake(int State) {
-//        // TODO: Подумать над тем, чтобы сделать включение интейка по одной кнопке (Toggle on/off)
-//        // TODO: Добавить управление сервоприводом для опускания интейка
-//        double intakePower = 0;
-//        switch (State) {
-//            case 1:
-//                intakePower = 0.8;
-//                break;
-//            case 2:
-//                intakePower = -0.8;
-//                break;
-//            default:
-//                intakePower = 0;
-//        }
-//        intake.setPower(intakePower);
-//    }
-
-
-    private void StatePathUpdate() {
-        switch (StatePath) {
-            case STATE_1:
-                follower.follow(path1());
-                break;
-            case STATE_2:
-                break;
-            case STATE_3:
-                break;
-        }
-    }
-    public Path path1() {
-        return Paths.line(start, end).linear(start, end);
     }
 }
