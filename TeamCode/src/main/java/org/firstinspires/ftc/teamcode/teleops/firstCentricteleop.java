@@ -24,6 +24,9 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 // TODO: 3. Шутер: для стабильной стрельбы лучше использовать PID-контроллер (RUN_USING_ENCODER и setVelocity) вместо обычной мощности (setPower).//
 @TeleOp(name = "firstCentricteleop", group = "TeleOp")
 public class firstCentricteleop extends LinearOpMode {
+    private static final double STOPPER_CLOSED = 0.35 ;
+    private static final double STOPPER_OPEN = 0.60;
+
     private Servo stopper;
     private DcMotor FleftMotor;
     private DcMotor FrightMotor;
@@ -78,6 +81,7 @@ public class firstCentricteleop extends LinearOpMode {
             }
 
             handleMatchTimer();
+            controlStopper();
             displayTelemetry();
             Intake();
             Outtake();
@@ -104,17 +108,18 @@ public class firstCentricteleop extends LinearOpMode {
 
     private void initializeHardware() {
         stopper = hardwareMap.get(Servo.class, "stopper");
+        stopper.setPosition(STOPPER_CLOSED);
         FleftMotor = hardwareMap.get(DcMotor.class, "FleftMotor");
         FrightMotor = hardwareMap.get(DcMotor.class, "FrightMotor");
         BleftMotor = hardwareMap.get(DcMotor.class, "BleftMotor");
         BrightMotor = hardwareMap.get(DcMotor.class, "BrightMotor");
-        
+
         // Инициализация сабсистем
         intake = new IntakeSubsystem(hardwareMap);
         outtake = new OuttakeSubsystem(hardwareMap);
 
         imu = hardwareMap.get(IMU.class, "imu");
-        
+
         IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
                 RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD));
@@ -215,6 +220,7 @@ public class firstCentricteleop extends LinearOpMode {
         telemetry.addData("FR мощность", "%.2f", FrightMotor.getPower());
         telemetry.addData("BL мощность", "%.2f", BleftMotor.getPower());
         telemetry.addData("BR мощность", "%.2f", BrightMotor.getPower());
+        telemetry.addData("Stopper (команда)", "%.2f", stopper.getPosition());
 
         telemetry.update();
     }
@@ -227,13 +233,8 @@ public class firstCentricteleop extends LinearOpMode {
         }
         outtake.setPower(-outTakePower);
     }
-    private void stopper() {
-        if (gamepad1.b){
-            stopper.setPosition(-1);
-        }
-        if (gamepad1.y){
-            stopper.setPosition(0.0);
-        }
+    private void controlStopper() {
+        stopper.setPosition(gamepad1.b ? STOPPER_CLOSED : STOPPER_OPEN);
     }
 
     private void Intake() {
