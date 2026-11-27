@@ -1,11 +1,15 @@
 package org.firstinspires.ftc.teamcode.teleops;
 
+import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.gamepad1;
+
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.TurretNav;
@@ -20,6 +24,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 // TODO: 3. Шутер: для стабильной стрельбы лучше использовать PID-контроллер (RUN_USING_ENCODER и setVelocity) вместо обычной мощности (setPower).//
 @TeleOp(name = "firstCentricteleop", group = "TeleOp")
 public class firstCentricteleop extends LinearOpMode {
+    private Servo stopper;
     private DcMotor FleftMotor;
     private DcMotor FrightMotor;
     private DcMotor BleftMotor;
@@ -98,6 +103,7 @@ public class firstCentricteleop extends LinearOpMode {
     }
 
     private void initializeHardware() {
+        stopper = hardwareMap.get(Servo.class, "stopper");
         FleftMotor = hardwareMap.get(DcMotor.class, "FleftMotor");
         FrightMotor = hardwareMap.get(DcMotor.class, "FrightMotor");
         BleftMotor = hardwareMap.get(DcMotor.class, "BleftMotor");
@@ -148,7 +154,7 @@ public class firstCentricteleop extends LinearOpMode {
             return;
         }
 
-        double speedMultiplier = 0.8;
+        double speedMultiplier = 0.85;
 
         double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
 
@@ -179,7 +185,7 @@ public class firstCentricteleop extends LinearOpMode {
             return;
         }
 
-        double speedMultiplier = 0.8;
+        double speedMultiplier = 0.85;
 
         double FleftPower = ((y + x + rx)) * speedMultiplier;
         double BleftPower = ((y - x + rx)) * speedMultiplier;
@@ -217,9 +223,17 @@ public class firstCentricteleop extends LinearOpMode {
         // TODO: Добавить логику для сервопривода-толкателя, если он появится в конструкции.
         double outTakePower = 0;
         if (gamepad1.right_bumper) {
-            outTakePower = 0.9;
+            outTakePower = 0.6;
         }
         outtake.setPower(-outTakePower);
+    }
+    private void stopper() {
+        if (gamepad1.b){
+            stopper.setPosition(-1);
+        }
+        if (gamepad1.y){
+            stopper.setPosition(0.0);
+        }
     }
 
     private void Intake() {
