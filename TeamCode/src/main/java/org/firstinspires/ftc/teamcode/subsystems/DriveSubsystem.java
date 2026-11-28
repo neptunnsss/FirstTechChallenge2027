@@ -28,10 +28,11 @@ public class DriveSubsystem {
                 RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD));
         imu.initialize(parameters);
 
-        fLeftMotor.setDirection(DcMotor.Direction.REVERSE);
-        fRightMotor.setDirection(DcMotor.Direction.FORWARD);
+        // TODO: Настроить ориентацию моторов после сборки
+        fLeftMotor.setDirection(DcMotor.Direction.FORWARD);
         bLeftMotor.setDirection(DcMotor.Direction.FORWARD);
-        bRightMotor.setDirection(DcMotor.Direction.FORWARD);
+        fRightMotor.setDirection(DcMotor.Direction.REVERSE);
+        bRightMotor.setDirection(DcMotor.Direction.REVERSE);
 
         fLeftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         fRightMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);

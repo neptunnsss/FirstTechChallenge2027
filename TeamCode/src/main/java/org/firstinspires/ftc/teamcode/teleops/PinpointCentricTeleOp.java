@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 public class PinpointCentricTeleOp extends LinearOpMode {
     // Need 2 correct angle
     private static final double STOPPER_CLOSED = 0.25 ;
-    private static final double STOPPER_OPEN = 0.1;
+    private static final double STOPPER_OPEN = 0.60;
 
     private Servo stopper;
     private DcMotor FleftMotor;
