@@ -28,7 +28,7 @@ public class firstauto extends LinearOpMode {
     private IntakeSubsystem intake;
     private ElapsedTime timer = new ElapsedTime();
     private final PoseFactory poseFactory = PoseFactory.degrees();
-    private int[] DELAY = new int[]{3};
+    private double[] DELAY = new double[]{3,0.5};
 
 
 
@@ -130,6 +130,11 @@ public class firstauto extends LinearOpMode {
                     drive.stop();
 
                 }
+                timer.reset();
+                while(timer.seconds() < DELAY[1]) {
+                    intake.setPower(0.9);
+
+                }
                 outtake.setPower(0);
                 statePath = PathState.MOVE_TO_INTAKE1;
                 break;
@@ -146,7 +151,7 @@ public class firstauto extends LinearOpMode {
                     pathStarted = false;
                 }
                 timer.reset();
-                while(timer.milliseconds() < DELAY[1]){
+                while(timer.seconds() < DELAY[0]){
                     intake.setPower(0.9);
                 }
                 break;
@@ -192,7 +197,7 @@ public class firstauto extends LinearOpMode {
                 }
             case STATE_6:
                 timer.reset();
-                while(timer.milliseconds() < DELAY[1]){
+                while(timer.seconds() < DELAY[1]){
                     outtake.setPower(0.9);
                 }
                 statePath = PathState.FINISHED;
