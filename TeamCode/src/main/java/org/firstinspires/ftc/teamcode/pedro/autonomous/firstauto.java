@@ -1,97 +1,263 @@
+
 package org.firstinspires.ftc.teamcode.pedro.autonomous;
+
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+
+import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 
 @Autonomous(name = "firstauto", group = "Auto")
 public class firstauto extends LinearOpMode {
-    private final PoseFactory poses = PoseFactory.degrees();
-    private final Pose start = poses.of(55.444898, 8.288776, 90);
+
     private Follower follower;
+    private DriveSubsystem drive;
+    private OuttakeSubsystem outtake;
+    private IntakeSubsystem intake;
+    private ElapsedTime timer = new ElapsedTime();
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+    private int[] DELAY = new int[]{3};
 
-    // Индексы соответствуют порядку участков в sequence из path.pp.json.
-    private static final int[] WAIT_AFTER_MS = {1000, 1000, 0, 1000, 1000, 500, 0, 0};
 
-    private Path[] buildRoute() {
-        Pose p1 = poses.of(16.148980, 46.395918, 180);
-        Pose p2 = poses.of(60.470408, 122.413265, 270);
-        Pose p3 = poses.of(46.267347, 117.717347, 90);
-        Pose p4 = poses.of(46.267347, 127.231633, 90);
-        Pose p5 = poses.of(60.662245, 121.984694, 270);
-        Pose p6 = poses.of(8.987755, 9.528571, 270);
-        Pose p7 = poses.of(55.619388, 8.816327, 90);
-        Pose p8 = poses.of(11.819388, 95.668878, 0);
 
-        return new Path[] {
-                Paths.curve(start, poses.of(55.508163, 45.529592, 0), p1).tangent(),
-                // В piecewise участка 2 один линейный интервал на весь путь.
-                Paths.curve(p1, poses.of(14.909131, 93.398034, 0),
-                        poses.of(25.459184, 122.525510, 0), p2).linear(p1, p2),
-                Paths.line(p2, p3).linear(p2, p3),
-                Paths.line(p3, p4).tangent(),
-                Paths.line(p4, p5).linear(p4, p5),
-                Paths.curve(p5, poses.of(19.944898, 94.315306, 0), p6).tangent(),
-                Paths.curve(p6, poses.of(32.086064, 18.401482, 0), p7).linear(p6, p7),
-                Paths.line(p7, p8).tangent()
-        };
+    private final Pose start = poseFactory.of(55.4449, 8.2888, 90);
+    private final Pose path1 = poseFactory.of(16.149, 46.3959, 178.7391);
+    private final Pose path1Control1 = poseFactory.of(55.5082, 45.5296, 0);
+    private final Pose point2 = poseFactory.of(60.4704, 122.4133, 270);
+    private final Pose point2Control1 = poseFactory.of(14.9091, 93.398, 0);
+    private final Pose point2Control2 = poseFactory.of(25.4592, 122.5255, 0);
+    private final Pose point2Segment1Start = poseFactory.of(60.4704, 122.4133, 180);
+    private final Pose point2Segment1End = poseFactory.of(60.4704, 122.4133, 270);
+    private final Pose point3Start = poseFactory.of(60.4704, 122.4133, 270);
+    private final Pose point3 = poseFactory.of(46.6313, 133.0048, 90);
+    private final Pose point3Control1 = poseFactory.of(50.3813, 116.7102, 0);
+    private final Pose point4Start = poseFactory.of(46.6313, 133.0048, 90);
+    private final Pose point4 = poseFactory.of(60.6622, 121.9847, 270);
+    private final Pose point4Control1 = poseFactory.of(48.7681, 117.0656, 0);
+    private final Pose point5 = poseFactory.of(7.7138, 12.0765, -98.4594);
+    private final Pose point5Control1 = poseFactory.of(19.9449, 94.3153, 0);
+    private final Pose point6Start = poseFactory.of(7.7138, 12.0765, 270);
+    private final Pose point6 = poseFactory.of(55.6194, 8.8163, 90);
+    private final Pose point6Control1 = poseFactory.of(32.0861, 18.4015, 0);
+    private final Pose point7 = poseFactory.of(11.8194, 95.6689, 116.7619);
+
+
+
+
+
+
+    // Path states
+    public enum PathState {
+        INITIAL_OUTTAKE,
+
+        MOVE_TO_INTAKE1,
+
+        STATE_3,
+        STATE_4,
+        STATE_5,
+        STATE_6,
+        FINISHED
     }
+
+    private PathState statePath = PathState.INITIAL_OUTTAKE;
+
+    private boolean pathStarted = false;
 
     @Override
     public void runOpMode() {
-        follower = Constants.create(hardwareMap);
-        if (follower == null) {
-            throw new IllegalStateException("Constants.create(hardwareMap) returned null. "
-                    + "Use the follower configuration from your working Pedro tuning OpMode.");
-        }
-        follower.setPose(start);
-        Path[] route = buildRoute();
-        ElapsedTime pause = new ElapsedTime();
 
-        telemetry.addData("Ready", "%d paths", route.length);
-        telemetry.addData("Start (in, deg)", "%.2f, %.2f, %.0f",
-                start.x(), start.y(), Math.toDegrees(start.heading()));
+        telemetry.addData("Status", "Initializing...");
         telemetry.update();
+
+        initializeHardware();
+
+        telemetry.addData("Status", "Ready");
+        telemetry.update();
+
         waitForStart();
 
-        try {
-            for (int i = 0; i < route.length && opModeIsActive(); i++) {
-                follower.follow(route[i]);
-                do {
-                    follower.update();
-                    report(i, "Driving");
-                } while (opModeIsActive() && (follower.following()
-                        || (follower.holding() && follower.isBusy())));
+        if (isStopRequested()) {
+            return;
+        }
 
-                pause.reset();
-                while (pause.milliseconds() < WAIT_AFTER_MS[i] && opModeIsActive()) {
-                    follower.update();
-                    report(i, "Waiting");
-                }
-            }
-        } finally {
-            follower.stop();
-            follower.drivetrain.stop();
+        while (opModeIsActive()) {
+
+            follower.update();
+
+            StatePathUpdate();
+
+            displayTelemetry();
         }
-        if (!isStopRequested()) {
-            telemetry.addData("Status", "Finished");
-            telemetry.update();
-        }
+
+        drive.stop();
     }
 
-    private void report(int index, String phase) {
-        Pose pose = follower.pose();
-        telemetry.addData("Path", "%d/%d", index + 1, WAIT_AFTER_MS.length);
-        telemetry.addData("Phase", phase);
-        telemetry.addData("Pose (in, deg)", "%.1f, %.1f, %.1f",
-                pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+    private void initializeHardware() {
+        outtake = new OuttakeSubsystem(hardwareMap);
+        intake = new IntakeSubsystem(hardwareMap);
+
+        // Initialize drive subsystem
+        drive = new DriveSubsystem(hardwareMap);
+
+        // Initialize Pedro Pathing
+        follower = Constants.create(hardwareMap);
+
+        // Set starting position
+        follower.setPose(start);
+        follower.update();
+    }
+
+    private void StatePathUpdate() {
+
+        switch (statePath) {
+
+            case INITIAL_OUTTAKE:
+                timer.reset();
+                while(timer.seconds() < DELAY[0]) {
+                    outtake.setPower(0.6);
+                    drive.stop();
+
+                }
+                outtake.setPower(0);
+                statePath = PathState.MOVE_TO_INTAKE1;
+                break;
+
+            case MOVE_TO_INTAKE1:
+
+                if (!pathStarted) {
+                    follow(follower,path1());
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.STATE_3;
+                    pathStarted = false;
+                }
+                timer.reset();
+                while(timer.milliseconds() < DELAY[1]){
+                    intake.setPower(0.9);
+                }
+                break;
+
+            case STATE_3:
+
+                if (!pathStarted) {
+                    intake.setPower(0);
+                    follow(follower,path2());
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.STATE_4;
+                    pathStarted = false;
+                }
+
+                break;
+
+            case STATE_4:
+                if (!pathStarted) {
+                    intake.setPower(0.9);
+                    follow(follower,path3());
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.STATE_5;
+                    pathStarted = false;
+                }
+
+                break;
+            case STATE_5:
+                if (!pathStarted) {
+                    intake.setPower(0);
+                    follow(follower,path4());
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.FINISHED;
+                    pathStarted = false;
+                }
+            case STATE_6:
+                timer.reset();
+                while(timer.milliseconds() < DELAY[1]){
+                    outtake.setPower(0.9);
+                }
+                statePath = PathState.FINISHED;
+                break;
+        }
+    }
+    public Path path1() {
+        return Paths.curve(start, path1Control1, path1).tangent();
+    }
+
+    public Path path2() {
+        return Paths.curve(path1, point2Control1, point2Control2, point2).heading(Interpolator.piecewise().until(1, Interpolator.linear(point2Segment1Start, point2Segment1End)));
+    }
+
+    public Path path3() {
+        return Paths.curve(point3Start, point3Control1, point3).linear(point3Start, point3);
+    }
+
+    public Path path4() {
+        return Paths.curve(point4Start, point4Control1, point4).linear(point4Start, point4);
+    }
+
+    public Path path5() {
+        return Paths.curve(point4, point5Control1, point5).tangent();
+    }
+
+    public Path path6() {
+        return Paths.curve(point6Start, point6Control1, point6).linear(point6Start, point6);
+    }
+
+    public Path path7() {
+        return Paths.line(point6, point7).tangent();
+    }
+
+
+    private void displayTelemetry() {
+
+        telemetry.addData("Status", "Running");
+        telemetry.addData("Path State", statePath);
+
+        telemetry.addData("X", follower.pose().x());
+        telemetry.addData("Y", follower.pose().y());
+        telemetry.addData("Heading", follower.pose().heading());
+
+        telemetry.addData("Follower Busy", follower.isBusy());
+
+        if (follower.currentPath() != null) {
+            telemetry.addData(
+                    "Distance Remaining",
+                    follower.distanceToEndpoint()
+            );
+
+            telemetry.addData(
+                    "Path Index",
+                    follower.pathIndex()
+            );
+        }
+
+        if (drive != null) {
+            telemetry.addData("FL Power", drive.fLeftMotor.getPower());
+            telemetry.addData("FR Power", drive.fRightMotor.getPower());
+            telemetry.addData("BL Power", drive.bLeftMotor.getPower());
+            telemetry.addData("BR Power", drive.bRightMotor.getPower());
+        }
+
         telemetry.update();
     }
 }
