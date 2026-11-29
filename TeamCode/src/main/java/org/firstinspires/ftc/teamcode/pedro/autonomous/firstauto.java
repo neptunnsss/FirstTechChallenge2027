@@ -18,6 +18,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
+import com.pedropathing.ivy.Scheduler;
 
 @Autonomous(name = "firstauto", group = "Auto")
 public class firstauto extends LinearOpMode {
@@ -28,7 +29,7 @@ public class firstauto extends LinearOpMode {
     private IntakeSubsystem intake;
     private ElapsedTime timer = new ElapsedTime();
     private final PoseFactory poseFactory = PoseFactory.degrees();
-    private double[] DELAY = new double[]{3,0.5};
+    private double[] DELAY = new double[]{3,1.5};
 
 
 
@@ -67,7 +68,7 @@ public class firstauto extends LinearOpMode {
         STATE_3,
         STATE_4,
         STATE_5,
-        STATE_6,
+        OUTTAKE_2,
         FINISHED
     }
 
@@ -95,6 +96,7 @@ public class firstauto extends LinearOpMode {
         while (opModeIsActive()) {
 
             follower.update();
+            Scheduler.execute();
 
             StatePathUpdate();
 
@@ -123,26 +125,39 @@ public class firstauto extends LinearOpMode {
 
         switch (statePath) {
 
+            case FINISHED:
+                break;
+
             case INITIAL_OUTTAKE:
-                timer.reset();
-                while(timer.seconds() < DELAY[0]) {
-                    outtake.setPower(0.6);
-                    drive.stop();
 
+                if (!pathStarted) {
+                    timer.reset();
+                    pathStarted = true;
                 }
-                timer.reset();
-                while(timer.seconds() < DELAY[1]) {
+
+                if (timer.seconds() < DELAY[0]) {
+                    outtake.setPower(0.65);
+                }
+
+                else if (timer.seconds() < DELAY[0] + DELAY[1]) {
+                    outtake.setPower(0.65);
                     intake.setPower(0.9);
-
                 }
-                outtake.setPower(0);
-                statePath = PathState.MOVE_TO_INTAKE1;
+
+                else {
+                    outtake.setPower(0);
+                    intake.setPower(0);
+
+                    statePath = PathState.MOVE_TO_INTAKE1;
+                    pathStarted = false;
+                }
+
                 break;
 
             case MOVE_TO_INTAKE1:
-
+                intake.setPower(0.9);
                 if (!pathStarted) {
-                    follow(follower,path1());
+                    follow(follower,path1()).schedule();
                     pathStarted = true;
                 }
 
@@ -150,17 +165,16 @@ public class firstauto extends LinearOpMode {
                     statePath = PathState.STATE_3;
                     pathStarted = false;
                 }
-                timer.reset();
-                while(timer.seconds() < DELAY[0]){
-                    intake.setPower(0.9);
-                }
+
+
+
                 break;
 
             case STATE_3:
-
+                intake.setPower(0);
                 if (!pathStarted) {
-                    intake.setPower(0);
-                    follow(follower,path2());
+
+                    follow(follower,path2()).schedule();
                     pathStarted = true;
                 }
 
@@ -172,9 +186,10 @@ public class firstauto extends LinearOpMode {
                 break;
 
             case STATE_4:
+                intake.setPower(0.9);
                 if (!pathStarted) {
-                    intake.setPower(0.9);
-                    follow(follower,path3());
+
+                    follow(follower,path3()).schedule();
                     pathStarted = true;
                 }
 
@@ -185,9 +200,10 @@ public class firstauto extends LinearOpMode {
 
                 break;
             case STATE_5:
+                intake.setPower(0);
                 if (!pathStarted) {
-                    intake.setPower(0);
-                    follow(follower,path4());
+
+                    follow(follower,path4()).schedule();
                     pathStarted = true;
                 }
 
@@ -195,12 +211,29 @@ public class firstauto extends LinearOpMode {
                     statePath = PathState.FINISHED;
                     pathStarted = false;
                 }
-            case STATE_6:
-                timer.reset();
-                while(timer.seconds() < DELAY[1]){
-                    outtake.setPower(0.9);
+                break;
+            case OUTTAKE_2:
+                if (!pathStarted) {
+                    timer.reset();
+                    pathStarted = true;
                 }
-                statePath = PathState.FINISHED;
+
+                if (timer.seconds() < DELAY[0]) {
+                    outtake.setPower(0.6);
+                }
+
+                else if (timer.seconds() < DELAY[0] + DELAY[1]) {
+                    outtake.setPower(0.6);
+                    intake.setPower(0.9);
+                }
+
+                else {
+                    outtake.setPower(0);
+                    intake.setPower(0);
+
+                    statePath = PathState.FINISHED;
+                    pathStarted = false;
+                }
                 break;
         }
     }
