@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 
 @TeleOp(name = "Outtake PIDF Tuner", group = "Tuning")
 public class FlywheelPIDFTuner extends LinearOpMode {
-    private static final int MAX_RPM = 6000;
+    private static final int MAX_RPM = 4800;
     private static final int RPM_STEP = 50;
     private static final String[] GAIN_NAMES = {"P", "I", "D", "F"};
     private static final double[] STEPS = {10, 1, 0.1, 0.01, 0.001, 0.0001};
