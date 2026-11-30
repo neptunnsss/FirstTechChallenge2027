@@ -30,7 +30,7 @@ public class OuttakeSubsystem {
     }
 
     public void setPower(double power) {
-        outtakeMotor1.setPower(-power);
-        outtakeMotor2.setPower(-power);
+        outtakeMotor1.setPower(power);
+        outtakeMotor2.setPower(power);
     }
 }

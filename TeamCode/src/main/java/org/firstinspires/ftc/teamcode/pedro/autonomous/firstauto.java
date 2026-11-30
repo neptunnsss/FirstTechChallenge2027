@@ -47,7 +47,7 @@ public class firstauto extends LinearOpMode {
     private final Pose point4Start = poseFactory.of(46.6313, 133.0048, 90);
     private final Pose point4 = poseFactory.of(60.6622, 121.9847, 270);
     private final Pose point4Control1 = poseFactory.of(48.7681, 117.0656, 0);
-    private final Pose point5 = poseFactory.of(7.7138, 12.0765, -98.4594);
+    private final Pose point5 = poseFactory.of(7.7138, 22.0765, -98.4594);
     private final Pose point5Control1 = poseFactory.of(19.9449, 94.3153, 0);
     private final Pose point6Start = poseFactory.of(7.7138, 12.0765, 270);
     private final Pose point6 = poseFactory.of(55.6194, 8.8163, 90);
@@ -69,6 +69,10 @@ public class firstauto extends LinearOpMode {
         STATE_4,
         STATE_5,
         OUTTAKE_2,
+        MOVE_TO_INTAKE_2,
+        MOVE_TO_OUTTAKE,
+        OUTTAKE_3,
+        MOVE_TO_FINISH,
         FINISHED
     }
 
@@ -208,7 +212,7 @@ public class firstauto extends LinearOpMode {
                 }
 
                 if (!follower.isBusy()) {
-                    statePath = PathState.FINISHED;
+                    statePath = PathState.OUTTAKE_2;
                     pathStarted = false;
                 }
                 break;
@@ -231,10 +235,73 @@ public class firstauto extends LinearOpMode {
                     outtake.setPower(0);
                     intake.setPower(0);
 
+                    statePath = PathState.MOVE_TO_INTAKE_2;
+                    pathStarted = false;
+                }
+                break;
+            case MOVE_TO_INTAKE_2:
+                intake.setPower(0.9);
+                if (!pathStarted) {
+
+                    follow(follower,path5()).schedule();
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.MOVE_TO_OUTTAKE;
+                    pathStarted = false;
+                }
+                break;
+            case MOVE_TO_OUTTAKE:
+                intake.setPower(0);
+                if (!pathStarted) {
+
+                    follow(follower,path6()).schedule();
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
+                    statePath = PathState.OUTTAKE_3;
+                    pathStarted = false;
+                }
+                break;
+
+            case OUTTAKE_3:
+                if (!pathStarted) {
+                    timer.reset();
+                    pathStarted = true;
+                }
+
+                if (timer.seconds() < DELAY[0]) {
+                    outtake.setPower(0.6);
+                }
+
+                else if (timer.seconds() < DELAY[0] + DELAY[1]) {
+                    outtake.setPower(0.6);
+                    intake.setPower(0.9);
+                }
+
+                else {
+                    outtake.setPower(0);
+                    intake.setPower(0);
+
+                    statePath = PathState.MOVE_TO_FINISH;
+                    pathStarted = false;
+                }
+                break;
+            case MOVE_TO_FINISH:
+                if (!pathStarted) {
+
+                    follow(follower,path7()).schedule();
+                    pathStarted = true;
+                }
+
+                if (!follower.isBusy()) {
                     statePath = PathState.FINISHED;
                     pathStarted = false;
                 }
                 break;
+
         }
     }
     public Path path1() {
