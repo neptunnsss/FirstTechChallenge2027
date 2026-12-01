@@ -223,7 +223,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     private void Outtake() {
         double outTakePower = 0;
         if (gamepad1.right_bumper) {
-            outTakePower = 0.7;
+            outTakePower = 0.6;
         }
         outtake.setPower(-outTakePower);
     }

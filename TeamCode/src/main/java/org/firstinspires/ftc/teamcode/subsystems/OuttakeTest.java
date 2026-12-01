@@ -38,7 +38,7 @@ public class OuttakeTest extends LinearOpMode {
                 double outtakePower = 0;
 
                 if (gamepad1.right_bumper) {
-                    outtakePower = 0.9;
+                    outtakePower = 0.5;
                 } else if (gamepad1.left_bumper) {
                     outtakePower = -0.9;
                 }
