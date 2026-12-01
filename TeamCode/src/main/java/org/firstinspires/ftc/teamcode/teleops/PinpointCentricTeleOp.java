@@ -18,8 +18,9 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     // Need 2 correct angle
     private static final double STOPPER_CLOSED = 0.25 ;
     private static final double STOPPER_OPEN = 0.60;
-
+    private boolean is_flower_open = true;
     private Servo stopper;
+    private Servo flower;
     private DcMotor FleftMotor;
     private DcMotor FrightMotor;
     private DcMotor BleftMotor;
@@ -78,6 +79,9 @@ public class PinpointCentricTeleOp extends LinearOpMode {
                 controlDriveFieldCentric(heading - fieldHeadingOffset);
             } else {
                 controlDriveRobotCentric();
+            }
+            if (gamepad1.xWasPressed()){
+                Flower();
             }
 
             handleMatchTimer();
@@ -242,6 +246,18 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         }
         intakePower = intakePower * 0.9;
         intake.setPower(intakePower);
+    }
+    private void Flower(){
+        double flowerPosition;
+        if (is_flower_open) {
+            flowerPosition = 0.6;
+            is_flower_open = false;
+        }
+        else{
+            flowerPosition = 0.2;
+            is_flower_open = true;
+        }
+        flower.setPosition(flowerPosition);
     }
 //    private void turretNavingation(){
 //        //TODO: Подключи сюда AprilTagSubsystem
