@@ -11,9 +11,12 @@ public class FlywheelPIDFTuner extends LinearOpMode {
     private static final String[] GAIN_NAMES = {"P", "I", "D", "F"};
     private static final double[] STEPS = {10, 1, 0.1, 0.01, 0.001, 0.0001};
 
+    private IntakeSubsystem intake;
+
     @Override
     public void runOpMode() {
         OuttakeSubsystem outtake = new OuttakeSubsystem(hardwareMap);
+        IntakeSubsystem intake  = new IntakeSubsystem(hardwareMap);
         try {
             double[] gains = {
                     outtake.getTargetP(), outtake.getTargetI(),
@@ -38,6 +41,7 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                 previous = current;
                 current = swap;
                 current.copy(gamepad1);
+                Intake();
 
                 if (current.x && !previous.x) {
                     running = !running;
@@ -95,5 +99,15 @@ public class FlywheelPIDFTuner extends LinearOpMode {
         } finally {
             outtake.stop();
         }
+    }
+    private void Intake() {
+        double intakePower = 0;
+        if (gamepad1.right_trigger > 0.1) {
+            intakePower = gamepad1.right_trigger;
+        } else if (gamepad1.left_trigger > 0.1) {
+            intakePower = -gamepad1.left_trigger;
+        }
+        intakePower = intakePower * 0.9;
+        intake.setPower(intakePower);
     }
 }
