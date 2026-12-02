@@ -18,7 +18,8 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     // Need 2 correct angle
     private static final double STOPPER_CLOSED = 0.25 ;
     private static final double STOPPER_OPEN = 0.60;
-    private boolean is_flower_open = true;
+    private static final double FLOWER_OPEN = 0.6;
+    private static final double FLOWER_CLOSED = 0.1;
     private Servo stopper;
     private Servo flower;
     private DcMotor FleftMotor;
@@ -80,10 +81,8 @@ public class PinpointCentricTeleOp extends LinearOpMode {
             } else {
                 controlDriveRobotCentric();
             }
-            if (gamepad1.xWasPressed()){
-                Flower();
-            }
 
+            controlflower();
             handleMatchTimer();
             controlStopper();
             displayTelemetry(useFieldCentric, heading);
@@ -113,6 +112,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     private void initializeHardware() {
         stopper = hardwareMap.get(Servo.class, "stopper");
         stopper.setPosition(STOPPER_CLOSED);
+        flower = hardwareMap.get(Servo.class, "flowerservo");
         FleftMotor = hardwareMap.get(DcMotor.class, "FleftMotor");
         FrightMotor = hardwareMap.get(DcMotor.class, "FrightMotor");
         BleftMotor = hardwareMap.get(DcMotor.class, "BleftMotor");
@@ -227,7 +227,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     private void Outtake() {
         double outTakePower = 0;
         if (gamepad1.right_bumper) {
-            outTakePower = 0.6;
+            outTakePower = 0.9;
         }
         outtake.setPower(-outTakePower);
     }
@@ -247,18 +247,21 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         intakePower = intakePower * 0.9;
         intake.setPower(intakePower);
     }
-    private void Flower(){
-        double flowerPosition;
-        if (is_flower_open) {
-            flowerPosition = 0.6;
-            is_flower_open = false;
-        }
-        else{
-            flowerPosition = 0.2;
-            is_flower_open = true;
-        }
-        flower.setPosition(flowerPosition);
+    private void controlflower() {
+        flower.setPosition(gamepad1.y ? FLOWER_CLOSED : FLOWER_OPEN);
     }
+    //private void Flower(){
+      //  double flowerPosition;
+        //if (is_flower_open) {
+          //  flowerPosition = 0.6;
+            //is_flower_open = false;
+        //}
+        //else{
+          //  flowerPosition = 0.2;
+            //is_flower_open = true;
+        //}
+        //flower.setPosition(flowerPosition);
+    //}
 //    private void turretNavingation(){
 //        //TODO: Подключи сюда AprilTagSubsystem
 //        turret.update(id);

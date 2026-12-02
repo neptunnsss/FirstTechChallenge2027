@@ -8,7 +8,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 @SuppressWarnings("unused")
 public class OuttakeSubsystem {
     private static final double TICKS_PER_REV = 28.0;
-    private static final double SHOOTER_POWER_SCALE = 0.5;
+    private static final double SHOOTER_POWER_SCALE = 0.9;
 
     private final DcMotorEx outtakeMotor1;
     private final DcMotorEx outtakeMotor2;
@@ -37,7 +37,7 @@ public class OuttakeSubsystem {
     }
 
     public void setVelocityRPM(double rpm) {
-        double ticksPerSecond = rpm * TICKS_PER_REV / 60.0;
+        double ticksPerSecond = rpm * TICKS_PER_REV / 30.0;
         outtakeMotor1.setVelocity(ticksPerSecond);
         outtakeMotor2.setVelocity(ticksPerSecond);
     }

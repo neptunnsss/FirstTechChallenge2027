@@ -7,17 +7,18 @@ import com.qualcomm.robotcore.hardware.Servo;
 public class ServoSubsystem {
 
     Servo servo;
-    CRServo crServo;
+    Servo servoflower;
     public ServoSubsystem(HardwareMap hardwareMap) {
         servo = hardwareMap.get(Servo.class, "servo name");
-        crServo = hardwareMap.get(CRServo.class, "crServo name");
+        servoflower = hardwareMap.get(Servo.class, "flower");
 
     }
     public void setServoPosition(double position) {
         servo.setPosition(position);
     }
-    public void setCRServoPosition(double position) {
-        crServo.setPower(position);
+    public void setServoflowerPosition(double position) {
+        servoflower.setPosition(position);
     }
+
 
 }

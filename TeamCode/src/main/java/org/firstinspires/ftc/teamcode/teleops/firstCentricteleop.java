@@ -85,6 +85,7 @@ public class firstCentricteleop extends LinearOpMode {
             displayTelemetry();
             Intake();
             Outtake();
+
             //добавь turretnav только после тюнинга PD
 //            turretNavingation();
         }
