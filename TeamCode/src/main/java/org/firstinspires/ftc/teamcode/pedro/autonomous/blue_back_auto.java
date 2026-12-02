@@ -138,7 +138,7 @@ public class blue_back_auto extends LinearOpMode {
     private void initializeHardware() {
         outtake = new OuttakeSubsystem(hardwareMap);
         intake = new IntakeSubsystem(hardwareMap);
-
+        outtake.setPIDF(1.65,0,0,6.2);
         // Initialize drive subsystem
         drive = new DriveSubsystem(hardwareMap);
 
@@ -176,11 +176,11 @@ public class blue_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3000);
+                    outtake.setVelocityRPM(3800);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3000);
+                    outtake.setVelocityRPM(3800);
                     intake.setPower(0.9);
                 }
 
@@ -245,11 +245,11 @@ public class blue_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3000);
+                    outtake.setVelocityRPM(3800);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3000);
+                    outtake.setVelocityRPM(3800);
                     intake.setPower(0.9);
                 }
 
@@ -295,11 +295,11 @@ public class blue_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3000);
+                    outtake.setVelocityRPM(3800);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3000);
+                    outtake.setVelocityRPM(3800);
                     intake.setPower(0.9);
                 }
 
