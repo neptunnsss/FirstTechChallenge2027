@@ -46,7 +46,8 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         telemetry.update();
 
         initializeHardware();
-//        turret = new TurretNav();
+        outtake.setPIDF(1.65,0,0,6.2);
+        //        turret = new TurretNav();
 //        turret.init(hardwareMap);
 //        turret.resetTimer();
 
@@ -227,9 +228,9 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     private void Outtake() {
         double outTakePower = 0;
         if (gamepad1.right_bumper) {
-            outTakePower = 0.9;
+            outTakePower = 3700;
         }
-        outtake.setPower(-outTakePower);
+        outtake.setVelocityRPM(outTakePower);
     }
     private void controlStopper() {
         stopper.setPosition(gamepad1.b ? STOPPER_CLOSED : STOPPER_OPEN);
