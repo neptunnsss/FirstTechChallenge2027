@@ -47,15 +47,15 @@ public class FlywheelPIDFTuner extends LinearOpMode {
 
             // Здесь хранятся только БАЗОВЫЕ коэффициенты.
             double[] gains = {
-                    outtake.getTargetP(),
-                    outtake.getTargetI(),
-                    outtake.getTargetD(),
-                    outtake.getTargetF()
+                    1.87,
+                    0,
+                    1.53,
+                    5.5
             };
 
             int selectedGain = 0;
             int stepIndex = 3;
-            int targetRPM = 3000;
+            int targetRPM = 4200;
 
             boolean running = false;
             boolean voltageValid = false;

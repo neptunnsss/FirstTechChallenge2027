@@ -9,12 +9,24 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
-
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import org.firstinspires.ftc.teamcode.subsystems.FlywheelVoltageCompensation;
 
 // TODO: 1. Интейк: возможно, понадобится добавить сервопривод (Servo) для опускания/поднятия самого интейка.
 // TODO: 2. Шутер: для стабильной стрельбы лучше использовать PID-контроллер (RUN_USING_ENCODER и setVelocity) вместо обычной мощности (setPower).//
 @TeleOp(name = "PinpointCentricTeleOp", group = "TeleOp")
 public class PinpointCentricTeleOp extends LinearOpMode {
+    private FlywheelVoltageCompensation voltageCompensation;
+
+    private static final double P = 1.87;
+    private static final double I = 0.0;
+    private static final double D = 0.53;
+    private static final double F_BASE = 5.5;
+
+    private static final double REFERENCE_VOLTAGE = 12.0;
+
+
     // Need 2 correct angle
     private static final double STOPPER_CLOSED = 0.25 ;
     private static final double STOPPER_OPEN = 0.60;
@@ -28,6 +40,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     private DcMotor BrightMotor;
     private IntakeSubsystem intake;
     private OuttakeSubsystem outtake;
+
 
     private GoBildaPinpointDriver pinpoint;
     private double fieldHeadingOffset;
@@ -46,7 +59,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         telemetry.update();
 
         initializeHardware();
-        outtake.setPIDF(1.65,0,0,6.2);
+        outtake.setPIDF(0.84099,0,0,6.2);
         //        turret = new TurretNav();
 //        turret.init(hardwareMap);
 //        turret.resetTimer();
@@ -62,6 +75,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         runtime.reset();
 
         while (opModeIsActive()) {
+            voltageCompensation.update(P, I, D, F_BASE);
             pinpoint.update();
             double heading = pinpoint.getHeading(AngleUnit.RADIANS);
             boolean headingReady = pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY
@@ -122,7 +136,22 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         // Инициализация сабсистем
         intake = new IntakeSubsystem(hardwareMap);
         outtake = new OuttakeSubsystem(hardwareMap);
+        VoltageSensor voltageSensor = hardwareMap.voltageSensor.iterator().next();
 
+        DcMotorEx flywheel1 = hardwareMap.get(
+                DcMotorEx.class, "OuttakeMotor1"
+        );
+
+        DcMotorEx flywheel2 = hardwareMap.get(
+                DcMotorEx.class, "OuttakeMotor2"
+        );
+
+        voltageCompensation = new FlywheelVoltageCompensation(
+                voltageSensor,
+                REFERENCE_VOLTAGE,
+                flywheel1,
+                flywheel2
+        );
         // Имя должно совпадать с конфигурацией робота на Driver Station.
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 
@@ -228,7 +257,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     private void Outtake() {
         double outTakePower = 0;
         if (gamepad1.right_bumper) {
-            outTakePower = 3700;
+            outTakePower = 3850;
         }
         outtake.setVelocityRPM(outTakePower);
     }
