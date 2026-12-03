@@ -1,34 +1,27 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
-/**
- * Feedforward voltage compensation for the FTC SDK's built-in velocity PIDF.
- * Call update(P, I, D, F_BASE) from every OpMode loop, including while tuning.
- * F_BASE must always be the unmodified tuning value at referenceVoltage.
- * This class does not command motor velocity, direction, or feeder servos.
- * Use one instance per hub / group of motors sharing the same tuning.
- */
+/** Compensates the feedforward of the hub's built-in velocity PIDF. */
 public final class FlywheelVoltageCompensation {
-    private static final long UPDATE_NS = 100_000_000L;
+    private static final long UPDATE_NS = 50_000_000L; // 20 Hz; PID runs on the hub.
     private final VoltageSensor sensor;
-    private final DcMotorEx[] motors;
     private final double referenceVoltage;
+    private final DcMotorEx[] motors;
     private long lastUpdateNs;
     private boolean sampled;
+    private boolean voltageValid;
     private double voltage = Double.NaN;
     private double appliedF = Double.NaN;
-    private boolean voltageValid;
+    private double lastP = Double.NaN, lastI, lastD, lastBaseF;
 
     public FlywheelVoltageCompensation(VoltageSensor sensor,
                                        double referenceVoltage,
                                        DcMotorEx... motors) {
-        if (sensor == null || motors == null || motors.length == 0
-                || !validVoltage(referenceVoltage)) {
-            throw new IllegalArgumentException("Supply a sensor, reference voltage and motors");
+        if (sensor == null || !validVoltage(referenceVoltage)
+                || motors == null || motors.length == 0) {
+            throw new IllegalArgumentException("Sensor, reference voltage and motors required");
         }
         for (DcMotorEx motor : motors) {
             if (motor == null) throw new IllegalArgumentException("Null motor");
@@ -36,47 +29,56 @@ public final class FlywheelVoltageCompensation {
         this.sensor = sensor;
         this.referenceVoltage = referenceVoltage;
         this.motors = motors.clone();
-        for (DcMotorEx motor : this.motors) {
-            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        }
     }
 
     public void update(double p, double i, double d, double baseF) {
         if (!validGain(p) || !validGain(i) || !validGain(d) || !validGain(baseF)) {
-            throw new IllegalArgumentException("PIDF gains must be finite and nonnegative");
+            throw new IllegalArgumentException("PIDF must be finite and nonnegative");
         }
+        boolean gainsChanged = p != lastP || i != lastI
+                || d != lastD || baseF != lastBaseF;
         long now = System.nanoTime();
-        if (sampled && now - lastUpdateNs < UPDATE_NS) return;
-        sampled = true;
+        if (sampled && !gainsChanged && now - lastUpdateNs < UPDATE_NS) return;
         lastUpdateNs = now;
+        sampled = true;
+        lastP = p;
+        lastI = i;
+        lastD = d;
+        lastBaseF = baseF;
 
+        boolean wasValid = voltageValid;
         voltage = sensor.getVoltage();
         voltageValid = validVoltage(voltage);
-        // Keep the last coefficients on an invalid reading; expose the fault.
-        // Before the first valid update, the hub's previous coefficients remain.
-        if (!voltageValid) return;
+        if (!voltageValid) {
+            appliedF = Double.NaN;
+            return; // The caller must stop the flywheel when voltage is invalid.
+        }
 
-        double compensatedF = baseF * referenceVoltage / voltage;
-        if (Double.isInfinite(compensatedF)) {
+        double correctedF = baseF * (referenceVoltage / voltage);
+        if (!Double.isFinite(correctedF)) {
             throw new IllegalArgumentException("Compensated F overflow");
         }
-        for (DcMotorEx motor : motors) {
-            motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                    new PIDFCoefficients(p, i, d, compensatedF));
+        if (gainsChanged || !wasValid || Math.abs(correctedF - appliedF) >= 0.001) {
+            for (DcMotorEx motor : motors) {
+                motor.setVelocityPIDFCoefficients(p, i, d, correctedF);
+            }
+            appliedF = correctedF;
         }
-        appliedF = compensatedF;
     }
 
     public double getVoltage() { return voltage; }
     public double getAppliedF() { return appliedF; }
     public boolean isVoltageValid() { return voltageValid; }
+    public double getPowerScale() {
+        return voltageValid ? referenceVoltage / voltage : 0.0;
+    }
 
     private static boolean validVoltage(double value) {
-        // Sanity bounds, not a battery health threshold; NaN also fails.
-        return value >= 6.0 && value <= 18.0;
+        // Plausibility bounds only, NOT recommended battery operating limits.
+        return Double.isFinite(value) && value >= 6.0 && value <= 18.0;
     }
 
     private static boolean validGain(double value) {
-        return value >= 0.0 && !Double.isInfinite(value);
+        return Double.isFinite(value) && value >= 0.0;
     }
 }

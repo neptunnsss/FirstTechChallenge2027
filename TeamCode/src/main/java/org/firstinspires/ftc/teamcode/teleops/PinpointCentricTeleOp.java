@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FlywheelVoltageCompensation;
 public class PinpointCentricTeleOp extends LinearOpMode {
     private FlywheelVoltageCompensation voltageCompensation;
 
-    private static final double P = 1.87;
+    private static final double P = 2.3;
     private static final double I = 0.0;
     private static final double D = 0.53;
     private static final double F_BASE = 5.5;
@@ -59,7 +59,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         telemetry.update();
 
         initializeHardware();
-        outtake.setPIDF(0.84099,0,0,6.2);
+        outtake.setPIDF(0.8,0,0,5.88);
         //        turret = new TurretNav();
 //        turret.init(hardwareMap);
 //        turret.resetTimer();
