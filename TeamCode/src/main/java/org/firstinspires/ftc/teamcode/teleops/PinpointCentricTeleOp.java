@@ -19,19 +19,19 @@ import org.firstinspires.ftc.teamcode.subsystems.FlywheelVoltageCompensation;
 public class PinpointCentricTeleOp extends LinearOpMode {
     private FlywheelVoltageCompensation voltageCompensation;
 
-    private static final double P = 2.3;
+    private static final double P = 2.56;
     private static final double I = 0.0;
-    private static final double D = 0.53;
+    private static final double D = 1.83;
     private static final double F_BASE = 5.5;
 
-    private static final double REFERENCE_VOLTAGE = 12.0;
+    private static final double REFERENCE_VOLTAGE = 12.50;
 
 
     // Need 2 correct angle
     private static final double STOPPER_CLOSED = 0.25 ;
     private static final double STOPPER_OPEN = 0.60;
-    private static final double FLOWER_OPEN = 0.6;
-    private static final double FLOWER_CLOSED = 0.1;
+    private static final double FLOWER_OPEN = 0.8;
+    private static final double FLOWER_CLOSED = 0.2;
     private Servo stopper;
     private Servo flower;
     private DcMotor FleftMotor;
@@ -59,7 +59,6 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         telemetry.update();
 
         initializeHardware();
-        outtake.setPIDF(0.8,0,0,5.88);
         //        turret = new TurretNav();
 //        turret.init(hardwareMap);
 //        turret.resetTimer();
@@ -146,6 +145,8 @@ public class PinpointCentricTeleOp extends LinearOpMode {
                 DcMotorEx.class, "OuttakeMotor2"
         );
 
+
+        outtake.setPIDF(P,0,D,F_BASE);
         voltageCompensation = new FlywheelVoltageCompensation(
                 voltageSensor,
                 REFERENCE_VOLTAGE,
@@ -257,7 +258,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
     private void Outtake() {
         double outTakePower = 0;
         if (gamepad1.right_bumper) {
-            outTakePower = 3850;
+            outTakePower = 3600;
         }
         outtake.setVelocityRPM(outTakePower);
     }
@@ -277,8 +278,16 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         intakePower = intakePower * 0.9;
         intake.setPower(intakePower);
     }
+    private boolean flowerOpen = false;
+
     private void controlflower() {
-        flower.setPosition(gamepad1.y ? FLOWER_CLOSED : FLOWER_OPEN);
+        if (gamepad1.yWasPressed()) {
+            flowerOpen = !flowerOpen;
+        }
+
+        flower.setPosition(
+                flowerOpen ? FLOWER_OPEN : FLOWER_CLOSED
+        );
     }
     //private void Flower(){
       //  double flowerPosition;

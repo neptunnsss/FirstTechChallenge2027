@@ -29,28 +29,30 @@ public class blue_back_auto extends LinearOpMode {
     private IntakeSubsystem intake;
     private ElapsedTime timer = new ElapsedTime();
     private double[] DELAY = new double[]{3,1.5};
-
+    private static final double P = 2.25;
+    private static final double I = 0.0;
+    private static final double D = 1.72;
+    private static final double F_BASE = 5.5;
 
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(79.401, 8.2129, 90);
-    private final Pose path1 = poseFactory.of(85.1245, 122.5582, 270);
+    private final Pose start = poseFactory.of(78.219, 7.5079, 90);
+    private final Pose path1 = poseFactory.of(84.3955, 131.4119, 270);
     private final Pose path1Control1 = poseFactory.of(138.6666, 80.4629, 0);
-    private final Pose point2Start = poseFactory.of(85.1245, 122.5582, 270);
-    private final Pose point2 = poseFactory.of(132.4329, 122.3517, 90);
-    private final Pose point3 = poseFactory.of(132.9436, 132.5728, 87.1399);
-    private final Pose point4 = poseFactory.of(79.0166, 8.5726, 90);
+    private final Pose point2Start = poseFactory.of(84.3955, 131.4119, 270);
+    private final Pose point2 = poseFactory.of(132.9744, 121.8203, 90);
+    private final Pose point3 = poseFactory.of(132.9436, 132.5728, 90.164);
+    private final Pose point4 = poseFactory.of(75.6843, 7.9853, 90);
     private final Pose point4Control1 = poseFactory.of(108.6788, 66.538, 0);
     private final Pose point4Control2 = poseFactory.of(117.8368, 33.8534, 0);
-    private final Pose point5Start = poseFactory.of(79.0166, 8.5726, 90);
+    private final Pose point5Start = poseFactory.of(75.6843, 7.9853, 90);
     private final Pose point5 = poseFactory.of(129.9483, 94.3852, 0);
     private final Pose point5Control1 = poseFactory.of(108.7428, 30.51, 0);
     private final Pose point6Start = poseFactory.of(129.9483, 94.3852, 0);
-    private final Pose point6 = poseFactory.of(79.1591, 8.1108, 90);
+    private final Pose point6 = poseFactory.of(76.7679, 7.9878, 90);
     private final Pose point6Control1 = poseFactory.of(127.3029, 42.706, 0);
-    private final Pose point7 = poseFactory.of(130.3586, 25.4296, 18.6886);
-
+    private final Pose point7 = poseFactory.of(130.3586, 25.4296, 18.0282);
 
     public Path path1() {
         return Paths.curve(start, path1Control1, path1).linear(start, path1);
@@ -101,7 +103,7 @@ public class blue_back_auto extends LinearOpMode {
         FINISHED
     }
 
-    private PathState statePath = PathState.INITIAL_OUTTAKE;
+    private PathState statePath = PathState.MOVE_TO_OUTTAKE1;
 
     private boolean pathStarted = false;
 
@@ -138,7 +140,7 @@ public class blue_back_auto extends LinearOpMode {
     private void initializeHardware() {
         outtake = new OuttakeSubsystem(hardwareMap);
         intake = new IntakeSubsystem(hardwareMap);
-        outtake.setPIDF(1.65,0,0,6.2);
+        outtake.setPIDF(P,0,D,F_BASE);
         // Initialize drive subsystem
         drive = new DriveSubsystem(hardwareMap);
 
@@ -160,6 +162,7 @@ public class blue_back_auto extends LinearOpMode {
                 if (!pathStarted) {
                     follow(follower,path1()).schedule();
                     pathStarted = true;
+                    return;
                 }
 
                 if (!follower.isBusy()) {
@@ -202,6 +205,7 @@ public class blue_back_auto extends LinearOpMode {
 
                     follow(follower,path2()).schedule();
                     pathStarted = true;
+                    return;
                 }
 
                 if (!follower.isBusy()) {
@@ -217,6 +221,7 @@ public class blue_back_auto extends LinearOpMode {
 
                     follow(follower,path3()).schedule();
                     pathStarted = true;
+                    return;
                 }
 
                 if (!follower.isBusy()) {
@@ -226,7 +231,7 @@ public class blue_back_auto extends LinearOpMode {
 
                 break;
             case MOVE_TO_OUTTAKE2:
-                intake.setPower(0);
+                intake.setPower(0.2);
                 if (!pathStarted) {
 
                     follow(follower,path4()).schedule();
@@ -242,6 +247,7 @@ public class blue_back_auto extends LinearOpMode {
                 if (!pathStarted) {
                     timer.reset();
                     pathStarted = true;
+
                 }
 
                 if (timer.seconds() < DELAY[0]) {
@@ -267,6 +273,7 @@ public class blue_back_auto extends LinearOpMode {
 
                     follow(follower,path5()).schedule();
                     pathStarted = true;
+                    return;
                 }
 
                 if (!follower.isBusy()) {
@@ -280,6 +287,7 @@ public class blue_back_auto extends LinearOpMode {
 
                     follow(follower,path6()).schedule();
                     pathStarted = true;
+                    return;
                 }
 
                 if (!follower.isBusy()) {
@@ -316,6 +324,7 @@ public class blue_back_auto extends LinearOpMode {
 
                     follow(follower,path7()).schedule();
                     pathStarted = true;
+                    return;
                 }
 
                 if (!follower.isBusy()) {

@@ -9,8 +9,8 @@ public class ServoSubsystem {
     Servo servo;
     Servo servoflower;
     public ServoSubsystem(HardwareMap hardwareMap) {
-        servo = hardwareMap.get(Servo.class, "servo name");
-        servoflower = hardwareMap.get(Servo.class, "flower");
+        servo = hardwareMap.get(Servo.class, "stopper");
+        servoflower = hardwareMap.get(Servo.class, "flowerservo");
 
     }
     public void setServoPosition(double position) {

@@ -2,7 +2,6 @@
 package org.firstinspires.ftc.teamcode.pedro.autonomous;
 
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
-
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
@@ -18,36 +17,48 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.ServoSubsystem;
+
 import com.pedropathing.ivy.Scheduler;
 
 @Autonomous(name = "RedBackAuto", group = "Auto")
 public class red_back_auto extends LinearOpMode {
 
+    private static final double STOPPER_CLOSED =  0.8;
+    private static final double STOPPER_OPEN = 0;
     private Follower follower;
     private DriveSubsystem drive;
     private OuttakeSubsystem outtake;
     private IntakeSubsystem intake;
+    private ServoSubsystem servo;
+    private double OPEN_FLOWER = 0.8;
+    private double CLOSED_FLOWER = 0;
+
+
     private ElapsedTime timer = new ElapsedTime();
     private final PoseFactory poseFactory = PoseFactory.degrees();
+    private static final double P = 2.25;
+    private static final double I = 0.0;
+    private static final double D = 1.72;
+    private static final double F_BASE = 5.5;
     private double[] DELAY = new double[]{3,1.5};
 
 
-
     private final Pose start = poseFactory.of(55.4449, 8.2888, 90);
-    private final Pose path1 = poseFactory.of(16.149, 46.3959, 178.7391);
+    private final Pose path1 = poseFactory.of(15.8284, 53.0327, 169.2923);
     private final Pose path1Control1 = poseFactory.of(55.5082, 45.5296, 0);
-    private final Pose point2 = poseFactory.of(60.4704, 122.4133, 270);
+    private final Pose point2 = poseFactory.of(62.9301, 118.9346, 270);
     private final Pose point2Control1 = poseFactory.of(14.9091, 93.398, 0);
     private final Pose point2Control2 = poseFactory.of(25.4592, 122.5255, 0);
-    private final Pose point2Segment1Start = poseFactory.of(60.4704, 122.4133, 180);
-    private final Pose point2Segment1End = poseFactory.of(60.4704, 122.4133, 270);
-    private final Pose point3Start = poseFactory.of(60.4704, 122.4133, 270);
-    private final Pose point3 = poseFactory.of(46.6313, 133.0048, 90);
-    private final Pose point3Control1 = poseFactory.of(50.3813, 116.7102, 0);
-    private final Pose point4Start = poseFactory.of(46.6313, 133.0048, 90);
-    private final Pose point4 = poseFactory.of(60.6622, 121.9847, 270);
-    private final Pose point4Control1 = poseFactory.of(48.7681, 117.0656, 0);
-    private final Pose point5 = poseFactory.of(7.7138, 22.0765, -98.4594);
+    private final Pose point2Segment1Start = poseFactory.of(62.9301, 118.9346, 180);
+    private final Pose point2Segment1End = poseFactory.of(62.9301, 118.9346, 270);
+    private final Pose point3Start = poseFactory.of(62.9301, 118.9346, 270);
+    private final Pose point3 = poseFactory.of(47.0743, 126.7445, 90);
+    private final Pose point3Control1 = poseFactory.of(44.4256, 110.8343, 0);
+    private final Pose point4Start = poseFactory.of(47.0743, 126.7445, 90);
+    private final Pose point4 = poseFactory.of(62.8772, 119.1332, 270);
+    private final Pose point4Control1 = poseFactory.of(44.0449, 110.7418, 0);
+    private final Pose point5 = poseFactory.of(7.7138, 12.0765, -98.4594);
     private final Pose point5Control1 = poseFactory.of(19.9449, 94.3153, 0);
     private final Pose point6Start = poseFactory.of(7.7138, 12.0765, 270);
     private final Pose point6 = poseFactory.of(55.6194, 8.8163, 90);
@@ -73,7 +84,7 @@ public class red_back_auto extends LinearOpMode {
         MOVE_TO_OUTTAKE,
         OUTTAKE_3,
         MOVE_TO_FINISH,
-        FINISHED
+        OUTTAKE2, FINISHED
     }
 
     private PathState statePath = PathState.INITIAL_OUTTAKE;
@@ -113,7 +124,10 @@ public class red_back_auto extends LinearOpMode {
     private void initializeHardware() {
         outtake = new OuttakeSubsystem(hardwareMap);
         intake = new IntakeSubsystem(hardwareMap);
-        outtake.setPIDF(1.65,0,0,6.2);
+        outtake.setPIDF(P,0,D,F_BASE);
+        servo = new ServoSubsystem(hardwareMap);
+        servo.setServoPosition(STOPPER_CLOSED);
+        servo.setServoflowerPosition(OPEN_FLOWER);
         // Initialize drive subsystem
         drive = new DriveSubsystem(hardwareMap);
 
@@ -140,18 +154,19 @@ public class red_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3700);
+                    outtake.setVelocityRPM(3770);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3700);
+                    outtake.setVelocityRPM(3770);
+                    servo.setServoPosition(STOPPER_OPEN);
                     intake.setPower(0.9);
                 }
 
                 else {
                     outtake.setVelocityRPM(0);
                     intake.setPower(0);
-
+                    servo.setServoPosition(STOPPER_CLOSED);
                     statePath = PathState.MOVE_TO_INTAKE1;
                     pathStarted = false;
                 }
@@ -159,6 +174,7 @@ public class red_back_auto extends LinearOpMode {
                 break;
 
             case MOVE_TO_INTAKE1:
+                servo.setServoflowerPosition(CLOSED_FLOWER);
                 intake.setPower(0.9);
                 if (!pathStarted) {
                     follow(follower,path1()).schedule();
@@ -175,7 +191,8 @@ public class red_back_auto extends LinearOpMode {
                 break;
 
             case STATE_3:
-                intake.setPower(0);
+                servo.setServoflowerPosition(OPEN_FLOWER);
+                intake.setPower(0.1);
                 if (!pathStarted) {
 
                     follow(follower,path2()).schedule();
@@ -183,6 +200,31 @@ public class red_back_auto extends LinearOpMode {
                 }
 
                 if (!follower.isBusy()) {
+                    statePath = PathState.OUTTAKE2;
+                    pathStarted = false;
+                }
+
+                break;
+            case OUTTAKE2:
+                if (!pathStarted) {
+                    timer.reset();
+                    pathStarted = true;
+                }
+
+                if (timer.seconds() < DELAY[0]) {
+                    outtake.setVelocityRPM(3770);
+                }
+
+                else if (timer.seconds() < DELAY[0] + DELAY[1]) {
+                    outtake.setVelocityRPM(3770);
+                    servo.setServoPosition(STOPPER_OPEN);
+                    intake.setPower(0.9);
+                }
+
+                else {
+                    outtake.setVelocityRPM(0);
+                    intake.setPower(0);
+                    servo.setServoPosition(STOPPER_CLOSED);
                     statePath = PathState.STATE_4;
                     pathStarted = false;
                 }
@@ -190,6 +232,7 @@ public class red_back_auto extends LinearOpMode {
                 break;
 
             case STATE_4:
+                servo.setServoflowerPosition(CLOSED_FLOWER);
                 intake.setPower(0.9);
                 if (!pathStarted) {
 
@@ -204,7 +247,8 @@ public class red_back_auto extends LinearOpMode {
 
                 break;
             case STATE_5:
-                intake.setPower(0);
+                servo.setServoflowerPosition(OPEN_FLOWER);
+                intake.setPower(0.1);
                 if (!pathStarted) {
 
                     follow(follower,path4()).schedule();
@@ -223,23 +267,26 @@ public class red_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3700);
+                    outtake.setVelocityRPM(3770);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3700);
+                    outtake.setVelocityRPM(3770);
+                    servo.setServoPosition(STOPPER_OPEN);
                     intake.setPower(0.9);
                 }
 
                 else {
                     outtake.setVelocityRPM(0);
                     intake.setPower(0);
-
+                    servo.setServoPosition(STOPPER_CLOSED);
                     statePath = PathState.MOVE_TO_INTAKE_2;
                     pathStarted = false;
                 }
+
                 break;
             case MOVE_TO_INTAKE_2:
+                servo.setServoflowerPosition(CLOSED_FLOWER);
                 intake.setPower(0.9);
                 if (!pathStarted) {
 
@@ -253,7 +300,8 @@ public class red_back_auto extends LinearOpMode {
                 }
                 break;
             case MOVE_TO_OUTTAKE:
-                intake.setPower(0);
+                servo.setServoflowerPosition(OPEN_FLOWER);
+                intake.setPower(0.1);
                 if (!pathStarted) {
 
                     follow(follower,path6()).schedule();
@@ -273,21 +321,23 @@ public class red_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3700);
+                    outtake.setVelocityRPM(3770);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3700);
+                    outtake.setVelocityRPM(3770);
+                    servo.setServoPosition(STOPPER_OPEN);
                     intake.setPower(0.9);
                 }
 
                 else {
                     outtake.setVelocityRPM(0);
                     intake.setPower(0);
-
+                    servo.setServoPosition(STOPPER_CLOSED);
                     statePath = PathState.MOVE_TO_FINISH;
                     pathStarted = false;
                 }
+
                 break;
             case MOVE_TO_FINISH:
                 if (!pathStarted) {
@@ -331,6 +381,7 @@ public class red_back_auto extends LinearOpMode {
     public Path path7() {
         return Paths.line(point6, point7).tangent();
     }
+
 
 
     private void displayTelemetry() {
