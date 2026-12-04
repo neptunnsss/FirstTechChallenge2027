@@ -12,11 +12,11 @@ public class OuttakeSubsystem {
     public static final double REFERENCE_VOLTAGE = 12.0;
     public static final String VOLTAGE_SENSOR_NAME = "Control Hub";
 
-    public static final double DEFAULT_P = 33.0;
+    public static final double DEFAULT_P = 41.5;
     public static final double DEFAULT_I = 0.0;
     public static final double DEFAULT_D = 0.0;
-    public static final double DEFAULT_F = 13.8;
-    public static final int DEFAULT_RPM = 3550;
+    public static final double DEFAULT_F = 14.8;
+    public static final int DEFAULT_RPM = 3250;
 
     // Обороты мотора; 28 импульсов энкодера на оборот.
     public static final double TICKS_PER_REV = 28.0;
@@ -53,6 +53,7 @@ public class OuttakeSubsystem {
         motor2 = hardwareMap.get(
                 DcMotorEx.class, "OuttakeMotor2"
         );
+
 
         motor1.setDirection(DcMotor.Direction.REVERSE);
         motor2.setDirection(DcMotor.Direction.FORWARD);

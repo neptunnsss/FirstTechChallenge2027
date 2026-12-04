@@ -114,7 +114,7 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                                     % gains.length;
                 }
 
-                // Изменение шага настройки.
+                // Выбор шага изменения.
                 if (current.y && !previous.y) {
                     stepIndex = (stepIndex + 1) % STEPS.length;
                 }

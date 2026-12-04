@@ -16,8 +16,8 @@ import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 public class PinpointCentricTeleOp extends LinearOpMode {
 
     private static final double DRIVE_SPEED = 0.8;
-    private static final double FLOWER_OPEN = 0.60;
-    private static final double FLOWER_CLOSED = 0.10;
+    private static final double FLOWER_OPEN = 0.6;
+    private static final double FLOWER_CLOSED = 0.19;
     private static final double STOPPER_OPEN = 0.6;
     private static final double STOPPER_CLOSED = 0.1;
 
