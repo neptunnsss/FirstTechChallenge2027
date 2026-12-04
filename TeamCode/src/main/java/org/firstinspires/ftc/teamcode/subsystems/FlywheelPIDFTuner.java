@@ -3,22 +3,13 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
-import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.hardware.Servo;
 
 @TeleOp(name = "Outtake PIDF Tuner", group = "Tuning")
 public class FlywheelPIDFTuner extends LinearOpMode {
 
     private static final int MAX_RPM = 4800;
     private static final int RPM_STEP = 50;
-
-    // При настройке заново оставь 12.0.
-    // Для старых коэффициентов укажи напряжение их настройки.
-    private static final double REFERENCE_VOLTAGE = 12.0;
-
-    private static final String VOLTAGE_SENSOR_NAME = "Control Hub";
-
-    // Обновление компенсации каждые 100 мс.
-    private static final long VOLTAGE_UPDATE_NS = 100_000_000L;
 
     private static final String[] GAIN_NAMES = {
             "P", "I", "D", "F"
@@ -28,61 +19,59 @@ public class FlywheelPIDFTuner extends LinearOpMode {
             10, 1, 0.1, 0.01, 0.001, 0.0001
     };
 
-    private IntakeSubsystem intake;
+    private static final double STOPPER_CLOSED = 0.25;
+    private static final double STOPPER_OPEN = 0.60;
 
     @Override
     public void runOpMode() {
-        OuttakeSubsystem outtake = new OuttakeSubsystem(hardwareMap);
+        OuttakeSubsystem outtake = null;
+        IntakeSubsystem intake = null;
+        Servo stopper = null;
 
         try {
-            outtake.stop();
+            stopper = hardwareMap.get(Servo.class, "stopper");
+            stopper.setPosition(STOPPER_CLOSED);
+
+            outtake = new OuttakeSubsystem(hardwareMap);
 
             intake = new IntakeSubsystem(hardwareMap);
             intake.setPower(0);
 
-            VoltageSensor battery = hardwareMap.get(
-                    VoltageSensor.class,
-                    VOLTAGE_SENSOR_NAME
-            );
-
-            // Здесь хранятся только БАЗОВЫЕ коэффициенты.
+            // Базовые коэффициенты, без поправки на напряжение.
             double[] gains = {
-                    1.87,
-                    0,
-                    1.53,
-                    5.5
+                    outtake.getTargetP(),
+                    outtake.getTargetI(),
+                    outtake.getTargetD(),
+                    outtake.getTargetF()
             };
 
             int selectedGain = 0;
             int stepIndex = 3;
-            int targetRPM = 4200;
+            int targetRPM = 3000;
 
             boolean running = false;
-            boolean voltageValid = false;
-            boolean hasVoltageSample = false;
-
-            double voltage = Double.NaN;
-            double appliedF = Double.NaN;
-
-            long lastVoltageUpdate = 0;
 
             Gamepad previous = new Gamepad();
             Gamepad current = new Gamepad();
 
+            telemetry.setMsTransmissionInterval(100);
+            telemetry.addLine("START, then X: run/stop flywheel");
             telemetry.addLine(
-                    "Outtake PIDF Tuner | START, then X to run"
+                    "Voltage compensation ON; tune BASE gains at 12 V reference"
             );
-            telemetry.addData(
-                    "Reference voltage",
-                    "%.2f V",
-                    REFERENCE_VOLTAGE
+            telemetry.addLine(
+                    "LB: feed only at ready speed | Triggers: intake"
             );
-            telemetry.addLine("Tune and save BASE F, not Applied F");
+            telemetry.addLine(
+                    "RPM conversion fixed: /60. Retune RPM and PIDF."
+            );
             telemetry.update();
 
             waitForStart();
 
-            if (isStopRequested()) return;
+            if (isStopRequested()) {
+                return;
+            }
 
             current.copy(gamepad1);
 
@@ -93,14 +82,12 @@ public class FlywheelPIDFTuner extends LinearOpMode {
 
                 current.copy(gamepad1);
 
-                controlIntake();
-
-                // Запуск / остановка.
+                // X: включение / выключение маховика.
                 if (current.x && !previous.x) {
                     running = !running;
                 }
 
-                // Изменение целевых RPM.
+                // Изменение целевой скорости.
                 if (current.dpad_up && !previous.dpad_up) {
                     targetRPM = Math.min(
                             MAX_RPM,
@@ -115,9 +102,10 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                     );
                 }
 
-                // Выбор коэффициента.
+                // Выбор коэффициента P / I / D / F.
                 if (current.dpad_right && !previous.dpad_right) {
-                    selectedGain = (selectedGain + 1) % gains.length;
+                    selectedGain =
+                            (selectedGain + 1) % gains.length;
                 }
 
                 if (current.dpad_left && !previous.dpad_left) {
@@ -126,16 +114,15 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                                     % gains.length;
                 }
 
-                // Выбор шага изменения.
+                // Изменение шага настройки.
                 if (current.y && !previous.y) {
                     stepIndex = (stepIndex + 1) % STEPS.length;
                 }
 
                 boolean increase = current.a && !previous.a;
                 boolean decrease = current.b && !previous.b;
-                boolean gainsChanged = increase != decrease;
 
-                if (gainsChanged) {
+                if (increase != decrease) {
                     double delta = increase
                             ? STEPS[stepIndex]
                             : -STEPS[stepIndex];
@@ -144,113 +131,91 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                             0,
                             gains[selectedGain] + delta
                     );
+
+                    // Передаём BASE F.
+                    // Поправку 12/V применяет сам OuttakeSubsystem.
+                    outtake.setPIDF(
+                            gains[0],
+                            gains[1],
+                            gains[2],
+                            gains[3]
+                    );
                 }
 
-                // Обновляем при изменении коэффициентов
-                // или каждые 100 мс.
-                long now = System.nanoTime();
+                // Вызывается каждый цикл, даже при выключенном маховике.
+                // Внутри обновляются напряжение, Applied F и готовность.
+                outtake.setVelocityRPM(
+                        running ? targetRPM : 0
+                );
 
-                if (!hasVoltageSample
-                        || gainsChanged
-                        || now - lastVoltageUpdate >= VOLTAGE_UPDATE_NS) {
-
-                    lastVoltageUpdate = now;
-                    hasVoltageSample = true;
-
-                    voltage = battery.getVoltage();
-
-                    // Проверка корректности показаний.
-                    // Это не оценка состояния батареи.
-                    voltageValid = voltage >= 6.0 && voltage <= 18.0;
-
-                    if (voltageValid) {
-                        double correctedF =
-                                gains[3] * REFERENCE_VOLTAGE / voltage;
-
-                        outtake.setPIDF(
-                                gains[0],
-                                gains[1],
-                                gains[2],
-                                correctedF
-                        );
-
-                        appliedF = correctedF;
-                    } else {
-                        appliedF = Double.NaN;
-                    }
-                }
-
-                // При ошибке датчика останавливаем flywheel.
-                // После восстановления нужно снова нажать X.
-                if (!voltageValid) {
+                if (!outtake.isVoltageValid()) {
+                    // После восстановления датчика нужно снова нажать X.
                     running = false;
                 }
 
-                int commandedRPM = running ? targetRPM : 0;
+                // LB: подача только после достижения нужных оборотов.
+                boolean feed =
+                        current.left_bumper
+                                && running
+                                && outtake.isReady();
 
-                if (commandedRPM > 0) {
-                    outtake.setVelocityRPM(commandedRPM);
-                } else {
-                    outtake.stop();
-                }
+                stopper.setPosition(
+                        feed ? STOPPER_OPEN : STOPPER_CLOSED
+                );
 
-                double rpm1 = outtake.getRPM1();
-                double rpm2 = outtake.getRPM2();
-                double averageRPM = (rpm1 + rpm2) / 2.0;
+                double intakePower =
+                        current.right_trigger > 0.1
+                                ? current.right_trigger
+                                : current.left_trigger > 0.1
+                                ? -current.left_trigger
+                                : 0;
+
+                intake.setPower(intakePower * 0.9);
 
                 telemetry.addData(
                         "Status",
-                        !voltageValid
+                        !outtake.isVoltageValid()
                                 ? "VOLTAGE SENSOR ERROR"
-                                : commandedRPM > 0
-                                ? "RUNNING"
-                                : "STOPPED"
+                                : !running
+                                ? "STOPPED"
+                                : outtake.isReady()
+                                ? "READY"
+                                : "SPINNING UP"
                 );
 
                 telemetry.addData(
                         "Battery / reference V",
                         "%.2f / %.2f",
-                        voltage,
-                        REFERENCE_VOLTAGE
+                        outtake.getBatteryVoltage(),
+                        OuttakeSubsystem.REFERENCE_VOLTAGE
                 );
 
                 telemetry.addData(
-                        "Base F / Applied F",
+                        "Base F / applied F",
                         "%.5f / %.5f",
                         gains[3],
-                        appliedF
+                        outtake.getAppliedF()
                 );
 
                 telemetry.addData(
                         "Selected / commanded RPM",
-                        "%d / %d",
+                        "%d / %.0f",
                         targetRPM,
-                        commandedRPM
+                        outtake.getTargetRPM()
                 );
 
                 telemetry.addData(
-                        "Motor 1 / motor 2 RPM",
+                        "Motor 1 / 2 RPM",
                         "%.1f / %.1f",
-                        rpm1,
-                        rpm2
+                        outtake.getRPM1(),
+                        outtake.getRPM2()
                 );
 
                 telemetry.addData(
-                        "Average RPM",
-                        "%.1f",
-                        averageRPM
-                );
-
-                telemetry.addData(
-                        "Error RPM (command - average)",
-                        "%.1f",
-                        commandedRPM - averageRPM
-                );
-
-                telemetry.addData(
-                        "Motor difference RPM",
-                        "%.1f",
-                        Math.abs(rpm1 - rpm2)
+                        "Error 1 / 2 RPM",
+                        "%.1f / %.1f",
+                        outtake.getTargetRPM() - outtake.getRPM1(),
+                        outtake.getTargetRPM() - outtake.getRPM2()
                 );
 
                 telemetry.addData(
@@ -272,38 +237,34 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                 telemetry.addLine(
                         "X run/stop | Up/Down RPM | Left/Right gain"
                 );
+
                 telemetry.addLine(
-                        "A increase | B decrease | Y change step"
+                        "A increase | B decrease | Y step | LB feed when READY"
                 );
+
                 telemetry.addLine(
-                        "Triggers: intake | Save BASE gains + reference V"
+                        "Copy BASE gains to OuttakeSubsystem.DEFAULT_*; changes are not saved"
                 );
 
                 telemetry.update();
                 idle();
             }
-
         } finally {
             try {
-                outtake.stop();
+                if (outtake != null) {
+                    outtake.stop();
+                }
             } finally {
-                if (intake != null) {
-                    intake.setPower(0);
+                try {
+                    if (intake != null) {
+                        intake.setPower(0);
+                    }
+                } finally {
+                    if (stopper != null) {
+                        stopper.setPosition(STOPPER_CLOSED);
+                    }
                 }
             }
         }
-    }
-
-    private void controlIntake() {
-        double intakePower = 0;
-
-        if (gamepad1.right_trigger > 0.1) {
-            intakePower = gamepad1.right_trigger;
-
-        } else if (gamepad1.left_trigger > 0.1) {
-            intakePower = -gamepad1.left_trigger;
-        }
-
-        intake.setPower(intakePower * 0.9);
     }
 }
