@@ -24,28 +24,26 @@ import com.pedropathing.ivy.Scheduler;
 @Autonomous(name = "RedBackAuto", group = "Auto")
 public class red_back_auto extends LinearOpMode {
 
-    private static final double STOPPER_CLOSED =  0.8;
-    private static final double STOPPER_OPEN = 0;
+    private static final double OPEN_FLOWER = 0.60;
+    private static final double CLOSED_FLOWER = 0.10;
+    private static final double STOPPER_OPEN = 0.6;
+    private static final double STOPPER_CLOSED = 0.1;
     private Follower follower;
     private DriveSubsystem drive;
     private OuttakeSubsystem outtake;
     private IntakeSubsystem intake;
     private ServoSubsystem servo;
-    private double OPEN_FLOWER = 0.8;
-    private double CLOSED_FLOWER = 0;
 
 
     private ElapsedTime timer = new ElapsedTime();
     private final PoseFactory poseFactory = PoseFactory.degrees();
-    private static final double P = 2.25;
-    private static final double I = 0.0;
-    private static final double D = 1.72;
-    private static final double F_BASE = 5.5;
+
+    public static final int DEFAULT_RPM = 3550;
     private double[] DELAY = new double[]{3,1.5};
 
 
     private final Pose start = poseFactory.of(55.4449, 8.2888, 90);
-    private final Pose path1 = poseFactory.of(15.8284, 53.0327, 169.2923);
+    private final Pose path1 = poseFactory.of(20.8284, 53.0327, 169.2923);
     private final Pose path1Control1 = poseFactory.of(55.5082, 45.5296, 0);
     private final Pose point2 = poseFactory.of(62.9301, 118.9346, 270);
     private final Pose point2Control1 = poseFactory.of(14.9091, 93.398, 0);
@@ -124,7 +122,7 @@ public class red_back_auto extends LinearOpMode {
     private void initializeHardware() {
         outtake = new OuttakeSubsystem(hardwareMap);
         intake = new IntakeSubsystem(hardwareMap);
-        outtake.setPIDF(P,0,D,F_BASE);
+        outtake.setPIDF(OuttakeSubsystem.DEFAULT_P,OuttakeSubsystem.DEFAULT_I,OuttakeSubsystem.DEFAULT_D,OuttakeSubsystem.DEFAULT_F);
         servo = new ServoSubsystem(hardwareMap);
         servo.setServoPosition(STOPPER_CLOSED);
         servo.setServoflowerPosition(OPEN_FLOWER);
@@ -154,12 +152,12 @@ public class red_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3770);
+                    outtake.setVelocityRPM(DEFAULT_RPM);
+                    servo.setServoPosition(STOPPER_OPEN);
                 }
 
-                else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3770);
-                    servo.setServoPosition(STOPPER_OPEN);
+                else if (outtake.isReady()) {
+                    outtake.setVelocityRPM(DEFAULT_RPM);
                     intake.setPower(0.9);
                 }
 
@@ -212,11 +210,11 @@ public class red_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3770);
+                    outtake.setVelocityRPM(DEFAULT_RPM);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3770);
+                    outtake.setVelocityRPM(DEFAULT_RPM);
                     servo.setServoPosition(STOPPER_OPEN);
                     intake.setPower(0.9);
                 }
@@ -267,11 +265,11 @@ public class red_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3770);
+                    outtake.setVelocityRPM(DEFAULT_RPM);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3770);
+                    outtake.setVelocityRPM(DEFAULT_RPM);
                     servo.setServoPosition(STOPPER_OPEN);
                     intake.setPower(0.9);
                 }
@@ -321,11 +319,11 @@ public class red_back_auto extends LinearOpMode {
                 }
 
                 if (timer.seconds() < DELAY[0]) {
-                    outtake.setVelocityRPM(3770);
+                    outtake.setVelocityRPM(DEFAULT_RPM);
                 }
 
                 else if (timer.seconds() < DELAY[0] + DELAY[1]) {
-                    outtake.setVelocityRPM(3770);
+                    outtake.setVelocityRPM(DEFAULT_RPM);
                     servo.setServoPosition(STOPPER_OPEN);
                     intake.setPower(0.9);
                 }
