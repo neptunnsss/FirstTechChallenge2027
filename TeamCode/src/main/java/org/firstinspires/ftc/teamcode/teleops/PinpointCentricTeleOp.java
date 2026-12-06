@@ -15,11 +15,11 @@ import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 @TeleOp(name = "PinpointCentricTeleOp", group = "TeleOp")
 public class PinpointCentricTeleOp extends LinearOpMode {
 
-    private static final double DRIVE_SPEED = 0.8;
-    private static final double FLOWER_OPEN = 0.60;
-    private static final double FLOWER_CLOSED = 0.19;
-    private static final double STOPPER_OPEN = 0.6;
-    private static final double STOPPER_CLOSED = 0.2;
+    private static final double DRIVE_SPEED = 1;
+    private static final double FLOWER_OPEN = 0.80;
+    private static final double FLOWER_CLOSED = 0.1;
+    private static final double STOPPER_OPEN = 0.2;
+    private static final double STOPPER_CLOSED = 0.6;
 
     private DcMotor frontLeft;
     private DcMotor frontRight;
@@ -72,7 +72,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
                 current = swap;
 
                 current.copy(gamepad1);
-                controlStopper();
+
                 // PIDF и компенсация полностью внутри OuttakeSubsystem.
                 outtake.setVelocityRPM(
                         current.right_bumper
@@ -89,7 +89,8 @@ public class PinpointCentricTeleOp extends LinearOpMode {
                                 : 0;
 
                 intake.setPower(intakePower * 0.9);
-
+                controlStopper();
+                controlFlower();
                 pinpoint.update();
 
                 double heading = pinpoint.getHeading(AngleUnit.RADIANS);
@@ -121,9 +122,7 @@ public class PinpointCentricTeleOp extends LinearOpMode {
                         heading - fieldHeadingOffset
                 );
 
-                flower.setPosition(
-                        current.y ? FLOWER_CLOSED : FLOWER_OPEN
-                );
+
 
                 handleMatchTimer();
 
@@ -322,7 +321,20 @@ public class PinpointCentricTeleOp extends LinearOpMode {
         }
     }
     private void controlStopper() {
-        stopper.setPosition(gamepad1.b ? STOPPER_CLOSED : STOPPER_OPEN);
+        if(gamepad1.b){
+            stopper.setPosition(0);
+        }
+        else{
+            stopper.setPosition(1);
+        }
+    }
+    private void controlFlower(){
+        if(gamepad1.y){
+            flower.setPosition(FLOWER_CLOSED);
+        }
+        else{
+            flower.setPosition(FLOWER_OPEN);
+        }
     }
 
     private void handleMatchTimer() {
