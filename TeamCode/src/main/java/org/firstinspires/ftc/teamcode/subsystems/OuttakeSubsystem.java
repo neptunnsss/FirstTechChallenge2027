@@ -16,7 +16,7 @@ public class OuttakeSubsystem {
     public static final double DEFAULT_I = 0.0;
     public static final double DEFAULT_D = 0.0;
     public static final double DEFAULT_F = 14.8;
-    public static final int DEFAULT_RPM = 3250;
+    public static final int DEFAULT_RPM = 3360;
 
     // Обороты мотора; 28 импульсов энкодера на оборот.
     public static final double TICKS_PER_REV = 28.0;

@@ -20,7 +20,8 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 import com.pedropathing.ivy.Scheduler;
 
-@Autonomous(name = "firstauto", group = "Auto")
+@Autonomous(name = "firstauto", group = "Auto",
+preselectTeleOp = "PinpointCentricTeleOp")
 public class firstauto extends LinearOpMode {
 
     private Follower follower;
